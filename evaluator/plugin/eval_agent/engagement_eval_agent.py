@@ -1,13 +1,13 @@
 """
-EngagementEvalAgent — 用户参与度评估器 (LLM-as-Judge)
+EngagementEvalAgent — user engagement evaluator (LLM-as-Judge)
 
 Registered name: "engagement"
 
-判定虚拟用户在看到产品开场白后是否产生"主动参与"行为：
-- engaged (1.0):     主动披露健康信息、提出具体问题、或表达使用意愿
-- not_engaged (0.0): 敷衍回复、拒绝、质疑产品、未提供有效信息、或沉默([沉默])
+Decides whether the virtual user actively engaged after seeing the product's opening line:
+- engaged (1.0):     volunteers health information, asks a specific question, or says they want to use it
+- not_engaged (0.0): a perfunctory reply, refusal, doubting the product, no useful information, or silence ([沉默])
 
-用于开场白 A/B 测试，通过 pass_rate 统计"主动录入率"。
+Used for opening-line A/B tests; pass_rate is the "active entry rate".
 """
 
 import json
@@ -61,18 +61,18 @@ _JUDGE_PROMPT = """你是一个用户行为分析师。以下是一款健康管�
 
 
 class EngagementEvalInfo(BaseModel):
-    """Engagement 评估配置 — 用户参与度二元判定"""
+    """Engagement evaluator configuration — binary user-engagement judgment"""
 
     model_config = ConfigDict(extra="forbid")
 
-    evaluator: Literal["engagement"] = Field(description="评估器类型")
+    evaluator: Literal["engagement"] = Field(description="Evaluator type")
     threshold: float = Field(
         default=0.5,
         ge=0.0,
         le=1.0,
-        description="通过阈值（0.5 → engaged=pass, not_engaged=fail）",
+        description="Pass threshold (0.5 → engaged=pass, not_engaged=fail)",
     )
-    model: Optional[str] = Field(None, description="Judge LLM 模型（默认 gpt-4.1）")
+    model: Optional[str] = Field(None, description="Judge model (default gpt-4.1)")
 
 
 # ============================================================

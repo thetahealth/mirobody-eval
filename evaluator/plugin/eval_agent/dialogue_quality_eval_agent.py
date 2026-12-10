@@ -4,12 +4,12 @@ DialogueQualityEvalAgent — LLM-as-Judge multi-dimension dialogue quality evalu
 Registered name: "dialogue_quality"
 
 Evaluates multi-turn health management dialogue quality across 6 dimensions:
-  - accuracy:          健康数据、医学知识是否正确
-  - personalization:   是否结合用户具体健康数据给出针对性回答
-  - comprehensiveness: 是否覆盖用户问题涉及的多个维度
-  - readability:       回复结构是否清晰、分层合理
-  - actionability:     是否给出具体可执行的建议
-  - context_memory:    多轮对话中是否记住前文信息
+  - accuracy:          health data and medical knowledge are correct
+  - personalization:   the answer is tailored to the user's own health data
+  - comprehensiveness: the answer covers the aspects the question touches
+  - readability:       the reply is clearly structured
+  - actionability:     the advice is concrete and doable
+  - context_memory:    earlier turns are remembered
 
 Evaluation flow:
 1. Extract full conversation from memory_list + history
@@ -165,7 +165,7 @@ _JUDGE_PROMPT = """你是一个健康管理 AI 助手的质量评估专家。请
 class DialogueQualityEvalInfo(BaseModel):
     model_config = ConfigDict(extra="forbid")
     evaluator: Literal["dialogue_quality"] = Field(default="dialogue_quality", description="Evaluator type")
-    dimensions: Dict[str, float] = Field(default_factory=lambda: dict(_DEFAULT_DIMENSIONS), description="维度名 → 权重")
+    dimensions: Dict[str, float] = Field(default_factory=lambda: dict(_DEFAULT_DIMENSIONS), description="Dimension name → weight")
     threshold: float = Field(default=0.6, ge=0.0, le=1.0, description="Pass threshold (0-1)")
     # Bare `gpt-*` — routed straight to the OpenAI API, matching the documented
     # setup (OPENAI_API_KEY required, OPENROUTER_API_KEY optional). Override the
@@ -174,22 +174,22 @@ class DialogueQualityEvalInfo(BaseModel):
     user_context: Optional[str] = Field(
         default=None,
         description=(
-            "覆盖传给 judge 的『用户背景』。"
-            "设置后优先生效；未设则回退到 user_info.context。"
-            "用于 manual 用户（无 context 字段）或需要在评测阶段改口径时。"
+            "Overrides the user background given to the judge. "
+            "Takes precedence when set; otherwise user_info.context is used. "
+            "For manual users (which have no context field) or to change the framing at grading time."
         ),
     )
     user_goal: Optional[str] = Field(
         default=None,
         description=(
-            "覆盖传给 judge 的『对话目标』。优先级同 user_context。"
+            "Overrides the conversation goal given to the judge; same precedence as user_context."
         ),
     )
     extra_criteria: Optional[str] = Field(
         default=None,
         description=(
-            "追加到 judge prompt 末尾的『特殊评分规则』。"
-            "用于按 case 打补丁，比如 case 3 这种无数据场景要压住泛泛的 comprehensiveness 分。"
+            "Extra grading rules appended to the end of the judge prompt. "
+            "For per-case adjustments, e.g. holding down a generic comprehensiveness score when the user has no data."
         ),
     )
 
