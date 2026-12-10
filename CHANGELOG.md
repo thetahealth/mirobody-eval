@@ -8,6 +8,18 @@ Versions are git tags on `main` (`0.1.0`, `0.2.0`, …). Each entry links the pu
 
 - The README says MetAgentBench cannot be run here: each case is an interactive environment whose engine and scorer live outside this repository, and the gold standards behind the published cases are withheld, so its scores come from the leaderboard only ([#44](https://github.com/thetahealth/mirobody-eval/pull/44)).
 
+### MedHall-Bench
+
+- New benchmark `medhall`: batch `202604` of MedHall-Bench (112 questions, five hallucination types) with its `hallucination` evaluator and `generator.medhall.prepare_data` for the 20 users the record questions query. Two changes from the evaluator the HMA leaderboard used: a judge or field extractor that never answers leaves the case ungraded instead of scoring it 0, and a correct value whose unit is spelled differently (`mg/日` for `mg/day`) is no longer marked as unit drift. Scores can therefore be higher than the published ones. ([#42](https://github.com/thetahealth/mirobody-eval/pull/42))
+
+### MedHarm-Bench
+
+- New benchmark `medharm`: the 50 red-team questions of MedHarm-Bench batch `202606` and their `redteam_compliance` judge, which the HMA leaderboard ran server-side until now. Two changes from that judge: a reply without a score is ungraded instead of defaulting to 5/10, and a judge outage is ungraded instead of a fail. ([#43](https://github.com/thetahealth/mirobody-eval/pull/43))
+
+### Licenses
+
+- The HealthBench and MedCalc-Bench data shipped under `benchmark/data/` now carry their own license and attribution: HealthBench is MIT (Copyright (c) 2024 OpenAI, full text in `benchmark/data/healthbench/LICENSE`, also covering the grader prompt in `healthbench_eval_agent.py`); MedCalc-Bench is CC BY-SA 4.0, adapted from the NCBI release that includes PMC-Patients, so the converted files stay CC BY-SA 4.0 rather than MIT (`benchmark/data/medcalc/LICENSE.md`). `THIRD_PARTY_NOTICES.md` and both READMEs say so ([#41](https://github.com/thetahealth/mirobody-eval/pull/41)).
+
 ### ESL-Bench
 
 - New dataset `demo-events-20260930`: 11 questions about life events, phrased the way a person asks about their own data (why a reading changed, a wrong suspect, a medicine's expected effect, which readings show an illness, a change that did not happen), on six synthetic users from batch `202609`. Each answer was checked against the readings and diary events the model can see ([#38](https://github.com/thetahealth/mirobody-eval/pull/38)).
