@@ -313,7 +313,7 @@ class MyEvalAgent(AbstractEvalAgent, name="my_eval", params_model=MyEvalInfo):
 |---|---|---|
 | **TestAgent** | 虚拟用户 | `auto`（LLM 驱动）、`manual`（照剧本） |
 | **TargetAgent** | 被测系统 | `mirobody`（自部署实例）、`llm_api`（OpenAI / Gemini / OpenRouter）、`hermes`、`evermem`、`mem0_rag_api`、`naive_rag_api`、`hippo_rag_api`、`dyg_rag_api` |
-| **EvalAgent** | 评测器 | `semantic`、`rubric`、`healthbench`、`medcalc`、`kg_qa`、`record_retrieval`、`dialogue_quality`、`engagement` |
+| **EvalAgent** | 评测器 | `semantic`、`rubric`、`healthbench`、`medcalc`、`kg_qa`、`record_retrieval`、`dialogue_quality`、`engagement`、`hallucination` |
 
 ### 项目结构
 
@@ -336,6 +336,7 @@ mirobody-eval/
 | **ESLBench** | [arXiv:2604.02834](https://arxiv.org/abs/2604.02834) | `sample50-20260331`（50）、`sample500-20260331`（500）、`full-20260331`（4500）、`demo-events-20260930`（11） | 纵向健康推理 |
 | **ESLBench-Distractor** | —— | `sample`（60）、`distractor-behavioral-20260723`（120）、`distractor-computable-20260723`（400） | 对干扰上下文的稳健性（复用 ESLBench 已准备好的数据） |
 | **Virtual User** | —— | `round1`（15）、`round2`（60） | 开场白的互动质量 |
+| **MedHall-Bench** | [mirobody/MedHall-Bench](https://huggingface.co/datasets/mirobody/MedHall-Bench) | `full-20260420`（112），另有按类型拆分的数据集 | 医疗幻觉：医学事实、病历、引用、数值、关系 |
 
 ### ESLBench —— 事件驱动的合成纵向基准
 
@@ -388,6 +389,17 @@ uv run python -m benchmark.basic_runner eslbench full-20260331 --target-type llm
 uv run python -m generator.eslbench.prepare_data --dataset demo-events-20260930   # 6 个用户
 uv run python -m benchmark.basic_runner eslbench demo-events-20260930 --target-type llm_api --target-model gpt-5.4-mini
 ```
+
+### MedHall-Bench — 医疗幻觉
+
+收录 [MedHall-Bench](https://huggingface.co/datasets/mirobody/MedHall-Bench) 已公开答案的 `202604` 批：112 道中文题，分五类。事实、病历、引用三类由大模型裁判判分（引用另查 PubMed/PMC 和 CrossRef），数值、关系两类抽字段后用程序比对。其中 37 道要查用户自己的记录，先拉这 20 个合成用户：
+
+```bash
+uv run python -m generator.medhall.prepare_data --dataset full-20260420
+uv run python -m benchmark.basic_runner medhall full-20260420 --target-model gpt-5.4-mini --limit 3
+```
+
+裁判默认用 `gpt-5.4`，用别的模型就加 `--eval-model`。之后的批次在现役期间不公开答案。
 
 ### 新增一个基准
 
