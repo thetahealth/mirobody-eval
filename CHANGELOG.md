@@ -2,7 +2,9 @@
 
 Versions are git tags on `main` (`0.1.0`, `0.2.0`, …). Each entry links the pull request that made the change.
 
-## Unreleased
+## 0.3.0 — 2026-12-11
+
+Datasets were renamed. Every ESL-Bench set that can be scored locally is now `<size>-<question date>-with-answers` (the paper's 202604 sets are `full-` / `sample500-` / `sample50-20260331-with-answers`), and ESL-Bench Distractor's `sample` is replaced by `sample60-20260723`, with different questions. A script or `--resume` that names an old dataset needs the new name; reports written under an old name keep it and still open. HealthBench, MedCalc-Bench, Virtual User `layer2-*` and Dialogue Quality `smoke2` cases whose judge failed are now ungraded instead of 0, so the same run can average higher than under 0.2.0, over fewer graded cases. New: MedHall-Bench, MedHarm-Bench, MedTEMPO-Bench and the Virtual Users page.
 
 ### Grading
 
