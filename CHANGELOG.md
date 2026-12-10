@@ -7,7 +7,6 @@ Versions are git tags on `main` (`0.1.0`, `0.2.0`, …). Each entry links the pu
 ### Documentation
 
 - The five Quick Start guides in the Web UI match the code again: `--target-type` is required when a suite lists several targets (it was said to default to the first); ESL-Bench data prep takes `--dataset` and needs no `HF_TOKEN`; `metadata.json` is documented in its current list form with `editable`, `prepare` and `params` (`target_configurable` is ignored); report names include the target type; `mirobody`, `dialogue_quality`, `--user-model` / `--eval-model` / `--system-prompt` / `--target-override` / `--resume` and the MedHall / MedHarm suites are covered; commands use `uv run`. The READMEs and skills point at datasets that can be scored ([#48](https://github.com/thetahealth/mirobody-eval/pull/48)).
-- The README says MetAgentBench cannot be run here: each case is an interactive environment whose engine and scorer live outside this repository, and the gold standards behind the published cases are withheld, so its scores come from the leaderboard only ([#44](https://github.com/thetahealth/mirobody-eval/pull/44)).
 
 ### MedHall-Bench
 
