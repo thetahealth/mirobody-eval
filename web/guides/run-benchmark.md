@@ -29,7 +29,7 @@ uv run python -m benchmark.basic_runner eslbench sample320-20260930-with-answers
 uv run python -m benchmark.basic_runner eslbench full-20260430-with-answers --target-type llm_api --target-model gpt-5.4-mini -p 5
 
 # ESL-Bench Distractor — same tasks with distractor context injected
-uv run python -m benchmark.basic_runner eslbench_distractor sample --target-type llm_api --target-model gpt-5.4-mini
+uv run python -m benchmark.basic_runner eslbench_distractor sample60-20260723 --target-type llm_api --target-model gpt-5.4-mini
 
 # Dialogue Quality — multi-turn record + retrieval
 uv run python -m benchmark.basic_runner dialogue_quality smoke --target-type llm_api --target-model gpt-5.4-mini
@@ -142,7 +142,7 @@ Override the root with the `HOLYEVAL_REPORT_DIR` environment variable.
 | eslbench | sample320-20260930-with-answers | 320 | kg_qa | Latest batch with published answers (202609), 20 users |
 | eslbench | full-20260430-with-answers | 3,000 | kg_qa | Larger set (202605), 30 users |
 | eslbench | full-20260331-with-answers | 4,500 | kg_qa | The paper's set (202604), 45 users; `sample500-` / `sample50-20260331-with-answers` are its slices |
-| eslbench_distractor | sample | 60 | kg_qa | Distractor-injected smoke slice |
+| eslbench_distractor | sample60-20260723 | 60 | kg_qa | Quick check drawn from the two sets below |
 | eslbench_distractor | distractor-computable-20260723 | 400 | kg_qa | Computable-answer distractor set |
 | eslbench_distractor | distractor-behavioral-20260723 | 120 | kg_qa | Behavioral-answer distractor set |
 | eslbench | demo-events-20260930 | 11 | kg_qa | Everyday "why did my reading change" questions over five synthetic users |

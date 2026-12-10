@@ -5,7 +5,7 @@
 # datasets: ignore all jsonl, then re-include the released ones + the representative sample
 *.jsonl
 *.jsonl.*
-!sample.jsonl
+!sample60-*.jsonl
 !distractor-behavioral-*.jsonl
 !distractor-computable-*.jsonl
 

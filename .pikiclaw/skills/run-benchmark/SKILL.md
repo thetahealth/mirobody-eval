@@ -56,7 +56,7 @@ python -m benchmark.basic_runner healthbench sample --target-type llm_api --targ
 | medcalc | sample / full | 50 ~ 1,100 | medcalc |
 | virtual_user | round1 / round2 | 15 ~ 60 | engagement |
 | eslbench | sample50-* / sample500-* / full-* | 50 ~ 4,500 | kg_qa |
-| eslbench_distractor | sample / distractor-* | 60 ~ 400 | kg_qa |
+| eslbench_distractor | sample60-20260723 / distractor-* | 60 ~ 400 | kg_qa |
 
 ## Web UI Alternative
 
