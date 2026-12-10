@@ -30,7 +30,7 @@ _DATA = Path(__file__).resolve().parents[3] / "benchmark" / "data"
 # 而它锁的正是本轮改动里最容易被误读的一处（判分器故障被记成被考方失败）。
 DATASETS = (
     _DATA / "eslbench" / "sample200-20260430-with-answers.jsonl",
-    _DATA / "eslbench_distractor" / "sample.jsonl",
+    _DATA / "eslbench_distractor" / "sample60-20260723.jsonl",
 )
 
 

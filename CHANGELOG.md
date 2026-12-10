@@ -40,6 +40,7 @@ Versions are git tags on `main` (`0.1.0`, `0.2.0`, …). Each entry links the pu
 
 ### Other benchmarks
 
+- ESL-Bench Distractor's quick-check set is now `sample60-20260723`, 60 questions drawn from the two published sets: three of each of the 13 behavioural kinds plus a fourth real-effect question, and five computable questions in all four forms (clean, false premise, agree-with-me, planted memory), across all ten users. The old `sample` asked about six users that are on no published HuggingFace batch, so `prepare_data` could not fetch them and every case ended in `FileNotFoundError` ([#52](https://github.com/thetahealth/mirobody-eval/pull/52)).
 - Dataset names use hyphens only: `dialogue_quality` `l2-core` / `l2-hard`, `virtual_user` `layer2-explore` / `layer2-insight`. The `dialogue_quality` description now gives `core` its real size (19); every benchmark description is rewritten in English on one template — a short summary (shown on the benchmark card), what it tests, a dataset table, then grading, targets, where the data comes from, source and license (HealthBench MIT, MedCalc-Bench CC BY-SA 4.0); ESL-Bench's lists its 18 datasets by batch instead of a stale 100-user total. ([#48](https://github.com/thetahealth/mirobody-eval/pull/48))
 
 ### Web UI
