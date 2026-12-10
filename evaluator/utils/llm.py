@@ -138,6 +138,8 @@ class ExecuteResult(BaseModel, Generic[T]):
         data: response_format 解析后的结构体
         tool_calls: 工具调用记录列表（ReAct 循环中的所有 tool call，无工具调用时为空列表）
         time_cost: 耗时（毫秒）
+        finish_reason: 最后一条模型回复的结束原因（OpenAI 兼容接口的 finish_reason，如 "stop" / "length"）；
+            拿不到时为 None。"length" 表示被 max_tokens 截断。
     """
 
     usage: dict[str, UsageMetadata]
@@ -145,6 +147,7 @@ class ExecuteResult(BaseModel, Generic[T]):
     data: Optional[T] = None
     tool_calls: list[ToolCallRecord] = Field(default_factory=list)
     time_cost: int  # ms
+    finish_reason: Optional[str] = None
 
 
 async def do_execute(
@@ -458,8 +461,11 @@ async def do_execute(
 
     # 6a. 取最后一条 AIMessage 的文本内容
     content = ""
+    finish_reason: Optional[str] = None
     for msg in reversed(result["messages"]):
         if isinstance(msg, AIMessage):
+            meta = getattr(msg, "response_metadata", None) or {}
+            finish_reason = meta.get("finish_reason") or meta.get("stop_reason")
             raw = msg.content
             if isinstance(raw, str):
                 content = raw
@@ -503,6 +509,7 @@ async def do_execute(
         data=data,
         tool_calls=tool_call_records,
         time_cost=elapsed_ms,
+        finish_reason=finish_reason,
     )
 
 

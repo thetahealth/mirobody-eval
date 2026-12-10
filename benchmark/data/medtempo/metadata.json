@@ -1,0 +1,33 @@
+{
+  "description": "# MedTEMPO-Bench — medication reconciliation across hospital stays\n\n200 patients at a later hospital stay: reconcile their medications from earlier stays, scored by the leaderboard's code.\n\n200 synthetic patients, each at a later admission (k ≥ 2). The model plays the admitting physician: it gets age, sex and chief complaint, pages through the earlier stays with up to 8 `recall` actions inside a character budget, and submits the current medication list (continue / stop / new), problem list and diagnosis with cited evidence. Batch `202610` (`synth_core200_v2n`).\n\n| Dataset | Cases | Contents |\n|---|---|---|\n| `synth-core200-v2n-20261028` | 200 | The leaderboard's question bank |\n\n- **Grading**: `medtempo` — the leaderboard's own scoring code, no LLM judge. Five readings per item, higher is better: medication F1 (the case score), 1 − stale-evidence misuse, 1 − over-stopping, stop recall, valid-answer rate. `python -m generator.medtempo.summarize <report>` prints them the way the leaderboard does.\n- **Targets**: `medtempo` — runs the leaderboard's harness (prompt `llm-agent-v6`, `browse` memory, vendored from medtempo-bench at `eval-protocol-v2`).\n- **Data**: the question bank, its truth and the ingredient lexicon (about 50 MB) are downloaded on first use and checked against the bank's manifest (`python -m generator.medtempo.prepare_data`).\n- **Source**: [mirobody/MedTEMPO-Bench](https://huggingface.co/datasets/mirobody/MedTEMPO-Bench) · **License**: CC BY 4.0.",
+  "prepare": "generator.medtempo.prepare_data",
+  "target": [
+    {
+      "type": "medtempo",
+      "fields": {
+        "model": {
+          "default": "openai/gpt-5.4-mini",
+          "editable": true,
+          "required": true
+        },
+        "reasoning_effort": {
+          "default": "medium",
+          "editable": true,
+          "required": false
+        },
+        "max_tokens": {
+          "default": 32768,
+          "editable": false
+        },
+        "bank": {
+          "default": "synth_core200_v2n",
+          "editable": false
+        },
+        "item": {
+          "default": "",
+          "editable": false
+        }
+      }
+    }
+  ]
+}

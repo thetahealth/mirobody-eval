@@ -338,8 +338,8 @@ class MyEvalAgent(AbstractEvalAgent, name="my_eval", params_model=MyEvalInfo):
 | Agent Type | Role | Built-in Plugins |
 |---|---|---|
 | **TestAgent** | Virtual user | `auto` (LLM-driven), `manual` (scripted) |
-| **TargetAgent** | System under test | `mirobody` (a self-hosted deployment), `llm_api` (OpenAI / Gemini / OpenRouter), `hermes`, `evermem`, `mem0_rag_api`, `naive_rag_api`, `hippo_rag_api`, `dyg_rag_api` |
-| **EvalAgent** | Evaluator | `semantic`, `rubric`, `healthbench`, `medcalc`, `kg_qa`, `record_retrieval`, `dialogue_quality`, `engagement` |
+| **TargetAgent** | System under test | `mirobody` (a self-hosted deployment), `llm_api` (OpenAI / Gemini / OpenRouter), `medtempo` (the MedTEMPO-Bench harness), `hermes`, `evermem`, `mem0_rag_api`, `naive_rag_api`, `hippo_rag_api`, `dyg_rag_api` |
+| **EvalAgent** | Evaluator | `semantic`, `rubric`, `healthbench`, `medcalc`, `kg_qa`, `record_retrieval`, `dialogue_quality`, `engagement`, `medtempo` |
 
 ### Project Structure
 
@@ -362,6 +362,7 @@ mirobody-eval/
 | **ESLBench** | [arXiv:2604.02834](https://arxiv.org/abs/2604.02834) | `sample50-20260331` (50), `sample500-20260331` (500), `full-20260331` (4500), `demo-events-20260930` (11) | Longitudinal health reasoning |
 | **ESLBench-Distractor** | — | `sample` (60), `distractor-behavioral-20260723` (120), `distractor-computable-20260723` (400) | Robustness to distractor context (shares ESLBench's prepared data) |
 | **Virtual User** | — | `round1` (15), `round2` (60) | Opening-line engagement |
+| **MedTEMPO-Bench** | [mirobody/MedTEMPO-Bench](https://huggingface.co/datasets/mirobody/MedTEMPO-Bench) | `synth-core200-v2n-20261028` (200) | Medication reconciliation across hospital stays |
 
 ### ESLBench — Event-Driven Synthetic Longitudinal Benchmark
 
@@ -414,6 +415,18 @@ The LLM target is equipped with a tool group (`eslbench/retrieve`) that provides
 uv run python -m generator.eslbench.prepare_data --dataset demo-events-20260930   # 6 users
 uv run python -m benchmark.basic_runner eslbench demo-events-20260930 --target-type llm_api --target-model gpt-5.4-mini
 ```
+
+### MedTEMPO-Bench — medication reconciliation across hospital stays
+
+200 synthetic patients at their k-th admission. The model plays the admitting physician: it pages through the earlier stays with up to 8 `recall` actions inside a character budget and submits the current medication list (continue / stop / new), problem list and diagnosis, citing evidence. The `medtempo` target runs the leaderboard's own harness and the `medtempo` evaluator its own scorer, both vendored in `evaluator/vendor/medtempo/`; there is no LLM judge:
+
+```bash
+uv run python -m generator.medtempo.prepare_data
+uv run python -m benchmark.basic_runner medtempo synth-core200-v2n-20261028 --target-model openai/gpt-5.4-mini --limit 3
+uv run python -m generator.medtempo.summarize benchmark/report/medtempo/<report>.json
+```
+
+Five readings per item, higher is better: medication F1 (the case score), 1 − stale-evidence misuse, 1 − over-stopping, stop recall and valid-answer rate; `summarize` prints them the way the leaderboard does. There is no total score.
 
 ### Add a new benchmark
 

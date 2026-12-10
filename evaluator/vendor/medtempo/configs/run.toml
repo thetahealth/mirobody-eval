@@ -1,0 +1,120 @@
+# 单元执行的运行参数。**各臂必须完全一致**，否则跨臂不可比。
+# 改这里等于改实验条件，已跑出的结果全部作废——所以它在配置里，不在命令行默认值里。
+
+[recall]
+# 一个单元内允许的 recall 调用次数上限。超过即判该单元执行失败并报错，
+# 不静默截断——静默截断会让"没查够"伪装成"查了但没用对"。
+max_calls = 8
+
+# 每次 recall 返回证据的 token 预算。不设预算的比较等于比谁塞得多（设计文档 §6）。
+# 注意：预算按**不带状态标签**的证据文本计算，否则两个 oracle 臂会装进不同数量的证据，
+# §7 的对比就废了。
+#
+# 这个数是**实测校准过的，不是拍脑袋**。原先设 8000，在 demo 上一量：每个评测单元可见
+# 证据中位 1329 条、136,937 字符，8000 预算只覆盖 6%，而且全上下文臂按时间正序装，
+# 等于只给最老的 6%、把最近的证据全砍掉——对一个判断"当前状态"的任务这是坏基线，
+# 不只是弱基线。
+#
+# 单位是**字符**（`count_tokens` 目前是字符计数，不是分词器）。2026-10-04 在真实数据上
+# 向 gpt-4o-mini 发一次 20,470 字符的证据实测 10,189 prompt_tokens，即 **0.498 token/字符**
+# ——原先假设的 1/3.5 ≈ 0.286 差了 1.7 倍。128k 上下文约等于 257k 字符。
+budget_tokens = 64000
+
+# **整个评测单元累计可返回的证据量上限。**
+#
+# 2026-10-04 的真实跑暴露了一个设计漏洞：原先只有 per-recall 预算，而智能体一个单元里会调
+# 4–8 次 recall，每次返回的证据都被追加进对话历史——总提示词随调用次数线性增长，
+# 4 次 × 35.6k token 就撞爆了 128k 上下文。更要命的是公平性：**调用次数多的臂拿到的证据
+# 更多，"同一 token 预算下比较"这个前提是假的**。
+#
+# 所以预算必须约束整个单元。140000 字符 ≈ 70k token，刚好覆盖中位单元的完整历史
+#（136,937 字符），让全上下文臂名副其实，同时给提示词与对话历史留出余量。
+#
+# 不看 query 的臂（全上下文、两个 oracle）要靠**连续调用、顺序翻页**才拿得到单次上限以外的部分：
+# 每次 recall 返回尚未返回过的下一段，已返回过的不再返回、不再计费，给完返回空
+#（设计文档 §6.3）。没有翻页时它们每次都从头装，一个单元最多只看得到最早的 budget_tokens，
+# 这里的 140000 对它们形同虚设。
+unit_budget_tokens = 140000
+
+[agent]
+# 被测模型每次调用的输出参数。**所有模型、所有臂同一组值**：多模型对照的可比性靠它。改了就是换了
+# 实验条件，缓存键含这两项，旧结果全部作废、不可与新结果直接比。
+#
+# max_tokens：提交 JSON 要列出全部引用编号，几百条引用就是几千 token（2048 实测被截断，截断不算作答）；
+# 推理型模型的推理 token 也计入这个上限。原先命令行默认 8192，synth_q200b 多模型对照里
+# deepseek-v4-flash 一次推理 12,048 token、正文 0 字，共同子集各臂 19–52% 被截断记成执行失败——
+# 那测的是上限，不是模型。2026-10-19 在 synth_q200c 上按实测定（见当日 devlog「synth_q200c 两模型」一节）。
+max_tokens = 32768
+# reasoning_effort：OpenRouter 统一的 reasoning.effort（minimal / low / medium / high），各家映射到自己的
+# 推理预算。不设就是各用各家默认，推理量成了未控变量。取 medium：OpenAI 推理模型的默认档，
+# gpt-6-luna 与此前各轮最接近。模型不支持该参数时网关会忽略它，选模型前先查 supported_parameters。
+reasoning_effort = "medium"
+
+[query_agnostic]
+# 不看 query 的臂按什么方向装填：chronological（按记录时间从最早装起）或
+# reverse_chronological（从最新装起）。只这三个臂读它；两个 oracle 臂共用同一个值，所以必然同向。
+#
+# 方向只在证据超出预算时才有差别：正序丢的是最近的住院，倒序丢的是最早的住院。
+# 2026-10-16 离线量化（docs/decisions/2026-10-16-待拍板项的离线依据.md 第 1 项）：complete100_v2
+# 单元预算下正序让 29.4% 的单元（k≥10 全部）一条上一次住院的证据都看不到，倒序为 0%；装入证据的
+# 陈旧基率两者几乎相同。**2026-10-18 负责人拍板倒序**：本基准问的是 t_k 时的当前状态，正序让长病史
+# 单元看不到上一次住院，是坏基线而不是弱基线。改回正序等于改这三个臂的实验条件，结果不可与倒序比。
+fill_order = "reverse_chronological"
+
+[browse]
+# 自主翻阅臂（`baselines/browse.py`）每页的证据条数。只有这一臂读它，其他臂不受影响。
+#
+# 它决定智能体在 recall 次数上限内能翻多少：页越小，翻同样多的证据要花越多次调用；页越大，
+# 一页里混进越多它不需要的证据、吃掉越多单元预算。每页仍按单次与单元剩余预算裁剪，
+# 所以页再大也装不进超过预算的量。改它等于改该臂的实验条件。
+#
+# 2026-10-15 在 complete100_v2（127 单元）上离线校准：紧凑格式下每条证据平均约 80 字符。
+# 原值 100 时 8 次翻页最多读 800 条、约 6.4 万字符，先撞上次数上限而不是预算——中位只能读到
+# 60% 的条目、一成单元不到 18%，与其他臂"受预算约束"的口径不一致。按 单元预算 / 次数上限 /
+# 每条字符 ≈ 140000 / 8 / 80 ≈ 220 取 200：翻满 8 页约等于用满预算，卡住它的是预算本身。
+# 预算重新校准后（见 [recall]）这里要跟着重算。
+page_size = 200
+
+[presentation]
+# 第 k 次入院交给智能体的本次信息（主诉、年龄、性别）里，哪些写法会泄露用药核对的答案、要抹掉
+# （`corpus/presentation.py`）。药名另由成分词表（与真值同源）扫，不在这里列。
+#
+# 只收"说的是用药这件事"的词：主诉写成"因停药入院""漏服""用药过量"，等于告诉智能体某药停了 / 还在用。
+# 刻意不收的：increased / decreased（"Decreased urine output" 是症状不是减药）、withdrawal
+# （"alcohol withdrawal" 是物质戒断，不是停药；药物戒断写法里的药名会被词表抹掉）、单独的 stop / start
+# （"unable to stop vomiting"）。按整词（连字符拆开、不分大小写）匹配，命中的写法换成 "___"
+# （MIMIC 去标识占位的写法）并计数。改这张表等于改题面，已跑出的结果作废。
+medication_change_terms = [
+    "stopped", "stopping", "discontinued", "discontinuation", "held", "missed", "ran out",
+    "noncompliance", "noncompliant", "non compliance", "non compliant", "nonadherence",
+    "non adherence", "overdose", "toxicity", "side effect", "side effects", "adverse reaction",
+    "medication", "medications", "meds", "dose", "refill",
+]
+
+[shortcuts]
+# 零推理捷径臂（`baselines/shortcuts.py`，`run_arms` 的零推理对照组，不调用模型、不花钱）的字面规则。
+# 它们回答的问题是：**不读懂病历、只做字面匹配，能拿多少分**。合成题库把它们当硬门槛
+# （configs/synth.toml [quality].max_shortcut_f1）：照抄最近一份出院带药之后，
+# - copy+stopped-regex：上次出院以来的门诊 / 化验记录里，一句话同时有清单上的药名和下面的停药词 → stop；
+# - copy+keyword：药名前后 window 个词内有否定 / 停用词 → stop（比停药词宽，抓"no longer""ran out""off"）；
+# - copy+last-mention：每种药看最近一句提到它的话：有恢复 / 继续词 → 仍在用，否则有否定 / 停用词 → stop；
+# - copy+mention-new：门诊记录里提到、清单上没有的药 → new；
+# - copy+combined：最近一次提及 + 提到的新药。
+# 词表是通用的病历写法，不针对合成题库的句式；改它等于改这几个对照组，旧结果作废。合成假设。
+stop_words = ["stopped", "discontinued", "d/c", "d/c'd", "dc'd", "held", "hold"]
+negation_words = [
+    "stop", "stopped", "stopping", "discontinue", "discontinued", "discontinuing", "d/c", "d/c'd",
+    "dc'd", "hold", "held", "holding", "off", "quit", "no", "not", "never", "no longer", "without",
+    "ran out", "cease", "ceased", "taper", "tapered", "removed",
+]
+resume_words = [
+    "resume", "resumed", "restart", "restarted", "continue", "continued", "back on", "no change",
+    "stay on",
+]
+window = 6
+# 不算药名的词（化验分析物与生理物质：K 5.9 的 potassium 不是在说补钾药）
+excluded_terms = [
+  "creatinine", "glucose", "potassium", "calcium", "sodium", "magnesium", "urea", "nitrogen",
+  "carbon dioxide", "oxygen", "water", "cholesterol", "lactate", "iron", "air", "troponin",
+  "albumin", "bilirubin", "phosphate", "chloride", "bicarbonate", "hemoglobin", "insulin", "lead",
+]

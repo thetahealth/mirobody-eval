@@ -4,6 +4,11 @@ Versions are git tags on `main` (`0.1.0`, `0.2.0`, …). Each entry links the pu
 
 ## Unreleased
 
+### MedTEMPO-Bench
+
+- New benchmark `medtempo`: batch `202610` of MedTEMPO-Bench (200 items), a `medtempo` target that runs the leaderboard's harness and a `medtempo` evaluator that scores with its code, both vendored from medtempo-bench at `eval-protocol-v2`; `generator.medtempo.prepare_data` fetches the bank, its truth and the ingredient lexicon and checks them against the bank's MANIFEST. Replaying the leaderboard's recorded model calls rebuilt 1,799 of 1,800 items byte for byte, and scoring the recorded submissions reproduced all 8,000 published per-unit scores. ([#50](https://github.com/thetahealth/mirobody-eval/pull/50))
+- `do_execute` now returns the reply's `finish_reason`, so a caller can tell a truncated reply from a finished one. ([#50](https://github.com/thetahealth/mirobody-eval/pull/50))
+
 ### ESL-Bench
 
 - New dataset `demo-events-20260930`: 11 questions about life events, phrased the way a person asks about their own data (why a reading changed, a wrong suspect, a medicine's expected effect, which readings show an illness, a change that did not happen), on six synthetic users from batch `202609`. Each answer was checked against the readings and diary events the model can see ([#38](https://github.com/thetahealth/mirobody-eval/pull/38)).
