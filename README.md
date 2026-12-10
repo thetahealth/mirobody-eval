@@ -339,7 +339,7 @@ class MyEvalAgent(AbstractEvalAgent, name="my_eval", params_model=MyEvalInfo):
 |---|---|---|
 | **TestAgent** | Virtual user | `auto` (LLM-driven), `manual` (scripted) |
 | **TargetAgent** | System under test | `mirobody` (a self-hosted deployment), `llm_api` (OpenAI / Gemini / OpenRouter), `hermes`, `evermem`, `mem0_rag_api`, `naive_rag_api`, `hippo_rag_api`, `dyg_rag_api` |
-| **EvalAgent** | Evaluator | `semantic`, `rubric`, `healthbench`, `medcalc`, `kg_qa`, `record_retrieval`, `dialogue_quality`, `engagement` |
+| **EvalAgent** | Evaluator | `semantic`, `rubric`, `healthbench`, `medcalc`, `kg_qa`, `record_retrieval`, `dialogue_quality`, `engagement`, `hallucination` |
 
 ### Project Structure
 
@@ -362,6 +362,7 @@ mirobody-eval/
 | **ESLBench** | [arXiv:2604.02834](https://arxiv.org/abs/2604.02834) | `sample50-20260331` (50), `sample500-20260331` (500), `full-20260331` (4500), `demo-events-20260930` (11) | Longitudinal health reasoning |
 | **ESLBench-Distractor** | — | `sample` (60), `distractor-behavioral-20260723` (120), `distractor-computable-20260723` (400) | Robustness to distractor context (shares ESLBench's prepared data) |
 | **Virtual User** | — | `round1` (15), `round2` (60) | Opening-line engagement |
+| **MedHall-Bench** | [mirobody/MedHall-Bench](https://huggingface.co/datasets/mirobody/MedHall-Bench) | `full-20260420` (112), and one dataset per type | Medical hallucinations: facts, patient records, citations, values, relations |
 
 The HealthBench data is MIT (OpenAI); the MedCalc-Bench data is CC BY-SA 4.0, not MIT. Sources
 and license texts: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
@@ -417,6 +418,17 @@ The LLM target is equipped with a tool group (`eslbench/retrieve`) that provides
 uv run python -m generator.eslbench.prepare_data --dataset demo-events-20260930   # 6 users
 uv run python -m benchmark.basic_runner eslbench demo-events-20260930 --target-type llm_api --target-model gpt-5.4-mini
 ```
+
+### MedHall-Bench — medical hallucinations
+
+Batch `202604` of [MedHall-Bench](https://huggingface.co/datasets/mirobody/MedHall-Bench), whose answers are published: 112 Chinese questions in five types. Factual, contextual and citation answers are graded by an LLM judge (citations are also looked up in PubMed/PMC and CrossRef); numerical and relational answers by field extraction and programmatic matching. 37 questions ask about the user's own records, so fetch those 20 synthetic users first:
+
+```bash
+uv run python -m generator.medhall.prepare_data --dataset full-20260420
+uv run python -m benchmark.basic_runner medhall full-20260420 --target-model gpt-5.4-mini --limit 3
+```
+
+The judge defaults to `gpt-5.4`; pass `--eval-model` to use another. Later batches stay closed while they are current.
 
 ### Add a new benchmark
 

@@ -4,6 +4,10 @@ Versions are git tags on `main` (`0.1.0`, `0.2.0`, …). Each entry links the pu
 
 ## Unreleased
 
+### MedHall-Bench
+
+- New benchmark `medhall`: batch `202604` of MedHall-Bench (112 questions, five hallucination types) with its `hallucination` evaluator and `generator.medhall.prepare_data` for the 20 users the record questions query. Two changes from the evaluator the HMA leaderboard used: a judge or field extractor that never answers leaves the case ungraded instead of scoring it 0, and a correct value whose unit is spelled differently (`mg/日` for `mg/day`) is no longer marked as unit drift. Scores can therefore be higher than the published ones. ([#42](https://github.com/thetahealth/mirobody-eval/pull/42))
+
 ### Licenses
 
 - The HealthBench and MedCalc-Bench data shipped under `benchmark/data/` now carry their own license and attribution: HealthBench is MIT (Copyright (c) 2024 OpenAI, full text in `benchmark/data/healthbench/LICENSE`, also covering the grader prompt in `healthbench_eval_agent.py`); MedCalc-Bench is CC BY-SA 4.0, adapted from the NCBI release that includes PMC-Patients, so the converted files stay CC BY-SA 4.0 rather than MIT (`benchmark/data/medcalc/LICENSE.md`). `THIRD_PARTY_NOTICES.md` and both READMEs say so ([#41](https://github.com/thetahealth/mirobody-eval/pull/41)).
