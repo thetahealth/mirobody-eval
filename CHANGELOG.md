@@ -6,6 +6,7 @@ Versions are git tags on `main` (`0.1.0`, `0.2.0`, …). Each entry links the pu
 
 ### Documentation
 
+- The five Quick Start guides in the Web UI match the code again: `--target-type` is required when a suite lists several targets (it was said to default to the first); ESL-Bench data prep takes `--dataset` and needs no `HF_TOKEN`; `metadata.json` is documented in its current list form with `editable`, `prepare` and `params` (`target_configurable` is ignored); report names include the target type; `mirobody`, `dialogue_quality`, `--user-model` / `--eval-model` / `--system-prompt` / `--target-override` / `--resume` and the MedHall / MedHarm suites are covered; commands use `uv run`. The READMEs and skills point at datasets that can be scored ([#48](https://github.com/thetahealth/mirobody-eval/pull/48)).
 - The README says MetAgentBench cannot be run here: each case is an interactive environment whose engine and scorer live outside this repository, and the gold standards behind the published cases are withheld, so its scores come from the leaderboard only ([#44](https://github.com/thetahealth/mirobody-eval/pull/44)).
 
 ### MedHall-Bench
@@ -22,7 +23,12 @@ Versions are git tags on `main` (`0.1.0`, `0.2.0`, …). Each entry links the pu
 
 ### ESL-Bench
 
-- New dataset `demo-events-20260930`: 11 questions about life events, phrased the way a person asks about their own data (why a reading changed, a wrong suspect, a medicine's expected effect, which readings show an illness, a change that did not happen), on six synthetic users from batch `202609`. Each answer was checked against the readings and diary events the model can see ([#38](https://github.com/thetahealth/mirobody-eval/pull/38)).
+- Dataset names are unified: every set that can be scored locally is `<size>-<question date>-with-answers`, the date being that of the full set a sample was drawn from. The paper's 202604 sets are `full-` / `sample500-` / `sample50-20260331-with-answers` and run again — under their old names the question-only copies on HuggingFace took precedence and they could not be scored. The repository copy of `sample200-20260430`, which the mirobody walkthrough and the offline tests use, is kept as `sample200-20260430-with-answers`, the name HuggingFace publishes it under. Removed: exact duplicates (`full_mid`, `full_sample`, the `*-20260520` copies, the repository copies of `full-20260430` and `sample200-20260628`, which HuggingFace publishes with answers), slices nested inside a larger sample (`sample5/10/30-representative`, `sample10-20260430`), the two later regenerations of the 202604 questions (`full`/`sample500`/`sample50` `-20260405` and `-20260407`, superseded by the paper's set) and the unused `eslbench` set. ESL-Bench now lists 18 datasets; reports written under an old name keep it. ([#48](https://github.com/thetahealth/mirobody-eval/pull/48))
+- New dataset `demo-events-20260930`: 11 questions about life events, phrased the way a person asks about their own data (why a reading changed, a wrong suspect, a medicine's expected effect, which readings show an illness, a change that did not happen), on five synthetic users from batch `202609`. Each answer was checked against the readings and diary events the model can see ([#38](https://github.com/thetahealth/mirobody-eval/pull/38)).
+
+### Other benchmarks
+
+- Dataset names use hyphens only: `dialogue_quality` `l2-core` / `l2-hard`, `virtual_user` `layer2-explore` / `layer2-insight`. The `dialogue_quality` description now gives `core` its real size (19); every benchmark description is rewritten in English on one template — a short summary (shown on the benchmark card), what it tests, a dataset table, then grading, targets, where the data comes from, source and license (HealthBench MIT, MedCalc-Bench CC BY-SA 4.0); ESL-Bench's lists its 18 datasets by batch instead of a stale 100-user total. ([#48](https://github.com/thetahealth/mirobody-eval/pull/48))
 
 ### Web UI
 

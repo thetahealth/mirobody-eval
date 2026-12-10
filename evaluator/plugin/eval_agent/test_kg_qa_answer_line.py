@@ -19,7 +19,7 @@ import pytest
 from evaluator.core.schema import SessionInfo
 from evaluator.plugin.eval_agent.kg_qa_eval_agent import KgQaEvalAgent, KgQaEvalInfo, _extract_answer_line
 
-_BANK = Path(__file__).resolve().parents[3] / "benchmark" / "data" / "eslbench" / "sample200-20260430.jsonl"
+_BANK = Path(__file__).resolve().parents[3] / "benchmark" / "data" / "eslbench" / "sample200-20260430-with-answers.jsonl"
 
 
 @pytest.mark.parametrize(

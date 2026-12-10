@@ -29,7 +29,7 @@ _DATA = Path(__file__).resolve().parents[3] / "benchmark" / "data"
 # behavioral 题只在 distractor 语料里，所以两份都扫 —— 否则那条测试会永远 skip，
 # 而它锁的正是本轮改动里最容易被误读的一处（判分器故障被记成被考方失败）。
 DATASETS = (
-    _DATA / "eslbench" / "sample200-20260430.jsonl",
+    _DATA / "eslbench" / "sample200-20260430-with-answers.jsonl",
     _DATA / "eslbench_distractor" / "sample.jsonl",
 )
 

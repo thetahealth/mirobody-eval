@@ -15,7 +15,7 @@ Web UI 启动时只跑 --banks-only（同步 manifest 与题包，几十 MB）�
 目录名即邮箱（_AT_ 替换 @），如 user110_AT_demo → user110@demo。
 
 用法:
-    python -m generator.eslbench.prepare_data --dataset sample50-20260331   # 只准备一个数据集
+    python -m generator.eslbench.prepare_data --dataset sample320-20260930-with-answers   # 只准备一个数据集
     python -m generator.eslbench.prepare_data                               # 所有已发布批次
     python -m generator.eslbench.prepare_data --force                       # 强制重新下载并重建
 """
