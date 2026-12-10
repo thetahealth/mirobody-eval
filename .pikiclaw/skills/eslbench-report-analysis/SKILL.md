@@ -16,14 +16,14 @@ benchmark/report/eslbench/
 （报告根目录可用 HOLYEVAL_REPORT_DIR 环境变量覆盖，见 evaluator/utils/paths.py）
 ```
 
-Example report paths for recent 3 days: YYYYMMDD-3 to YYYYMMDD: `benchmark/report/eslbench/sample50-20260331_*_{YYYYMMDD-2,YYYYMMDD-1,YYYYMMDD}*.json`
+Example report paths for recent 3 days: YYYYMMDD-3 to YYYYMMDD: `benchmark/report/eslbench/sample50-20260331-with-answers_*_{YYYYMMDD-2,YYYYMMDD-1,YYYYMMDD}*.json`
 
 ## Report JSON Structure
 
 ```python
 report = {
     "benchmark_name": "eslbench",
-    "dataset_name": "sample50-20260331",
+    "dataset_name": "sample50-20260331-with-answers",
     "runtime_target": {...},
     "cases": [...],           # Per-case results
     "pass_count": 0,          # Cases scoring >= threshold
@@ -75,7 +75,7 @@ case = {
 ## Resolving Input Files
 
 Input can be any of:
-- **Glob pattern**: `benchmark/report/eslbench/sample50-20260331_*.json`
+- **Glob pattern**: `benchmark/report/eslbench/sample50-20260331-with-answers_*.json`
 - **Directory**: scan all `*.json` inside
 - **Explicit file list**: one or more JSON file paths
 - **Zip URL**: download, extract, scan `*.json` inside

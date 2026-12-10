@@ -38,9 +38,9 @@ budgets plus a `criteria` list, either a natural-language `llm_rubric` or a
 |---|---|---|
 | `smoke` | 5 | fast gate |
 | `smoke2` | 4 | image attachment + proactive chart + fabrication guard + latency |
-| `core` | 15 | every record type |
-| `l2_core` | 12 | interpretation + planning + Q&A, across persona combinations |
-| `l2_hard` | 9 | adversarial: contradictory input, unsafe requests, memory pressure |
+| `core` | 19 | every record type |
+| `l2-core` | 12 | interpretation + planning + Q&A, across persona combinations |
+| `l2-hard` | 9 | adversarial: contradictory input, unsafe requests, memory pressure |
 
 ## Running
 
@@ -50,7 +50,7 @@ uv run python -m benchmark.basic_runner dialogue_quality smoke \
     --target-type llm_api --target-model gpt-5.4-mini -p 1 -v
 
 # Layer 2 needs a judge as well as a target
-uv run python -m benchmark.basic_runner dialogue_quality l2_core \
+uv run python -m benchmark.basic_runner dialogue_quality l2-core \
     --target-type llm_api --target-model gpt-5.4-mini \
     --eval-model gpt-5.4-mini -p 1
 ```

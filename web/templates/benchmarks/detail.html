@@ -14,7 +14,7 @@
                 <span class="badge badge-secondary text-xs" x-text="data.case_count.toLocaleString() + ' cases'"></span>
             </div>
         </div>
-        <a :href="'/tasks?benchmark=' + data.benchmark + '&dataset=' + data.dataset" class="sh-btn sh-btn-primary gap-1.5">
+        <a x-show="data.evaluator" :href="'/tasks?benchmark=' + data.benchmark + '&dataset=' + data.dataset" class="sh-btn sh-btn-primary gap-1.5">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 010 1.972l-11.54 6.347a1.125 1.125 0 01-1.667-.986V5.653z"/></svg>
             Run Dataset
         </a>

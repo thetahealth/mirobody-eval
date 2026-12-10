@@ -3,11 +3,12 @@ HermesTargetAgent — Calls Hermes Agent via its OpenAI-compatible HTTP API
 
 Registered name: "hermes"
 
-Hermes Agent (https://github.com/nousresearch/hermes-agent) 是 Nous Research 的自主学习
-AI Agent 框架，通过 gateway 暴露 OpenAI 兼容的 /v1/chat/completions 端点。
-内部自动执行 tool calling loop（搜索、代码执行、记忆检索等），返回最终回答。
+Hermes Agent (https://github.com/nousresearch/hermes-agent) is Nous Research's self-improving
+agent framework. Its gateway exposes an OpenAI-compatible /v1/chat/completions endpoint and runs
+the tool-calling loop itself (search, code execution, memory retrieval…), returning the final answer.
+Any agent that serves the same endpoint can be pointed at with HERMES_API_BASE_URL.
 
-请求格式:
+Request:
     POST /v1/chat/completions
     {
         "model": "hermes-agent",
@@ -15,29 +16,29 @@ AI Agent 框架，通过 gateway 暴露 OpenAI 兼容的 /v1/chat/completions �
         "stream": false
     }
 
-响应格式:
+Response:
     {
         "choices": [{"message": {"role": "assistant", "content": "..."}}],
         "usage": {"prompt_tokens": N, "completion_tokens": N, "total_tokens": N}
     }
 
-模型探测:
-    启动时通过 GET /v1/models 自动探测 Hermes 当前配置的模型名。
-    用户在 Hermes 侧通过 `hermes model` 或修改 ~/.hermes/config.yaml 切换模型后，
-    下一次创建 HermesTargetAgent 实例会自动读取到新模型名，无需修改 mirobody-eval 配置。
+Model detection:
+    On start, GET /v1/models reads the model Hermes is configured with. After switching models on
+    the Hermes side (`hermes model` or ~/.hermes/config.yaml), the next HermesTargetAgent picks up
+    the new name; no mirobody-eval setting changes.
 
-前置依赖:
-    1. 安装 Hermes: curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash
-    2. 配置模型: hermes model
-    3. 启动 API server: hermes gateway start（默认 http://127.0.0.1:8642）
-    4. 在 .env 中配置 HERMES_API_BASE_URL（可选，默认 http://127.0.0.1:8642）
+Prerequisites:
+    1. Install Hermes: curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash
+    2. Choose a model: hermes model
+    3. Start the API server: hermes gateway start (default http://127.0.0.1:8642)
+    4. Optionally set HERMES_API_BASE_URL in .env (default http://127.0.0.1:8642)
 
 User-level params (HermesTargetInfo):
-    system_prompt: System prompt (optional) — 作为 ephemeral system prompt 叠加在 Hermes 核心 prompt 之上
+    system_prompt: System prompt (optional) — layered as an ephemeral system prompt on top of Hermes's own
 
 Infrastructure params (read from .env):
-    HERMES_API_BASE_URL: API server 地址（默认 http://127.0.0.1:8642）
-    HERMES_API_KEY: API key（可选，对应 Hermes 的 API_SERVER_KEY）
+    HERMES_API_BASE_URL: API server address (default http://127.0.0.1:8642)
+    HERMES_API_KEY: API key (optional; Hermes's API_SERVER_KEY)
 """
 
 import logging

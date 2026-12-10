@@ -20,9 +20,9 @@ uv sync --extra mirobody --python 3.12
 # MIROBODY_CONFIG names the deployment; both the seeder and the target agent read it.
 export MIROBODY_CONFIG=/abs/path/to/deployment/config.localdb.yaml
 export MIROBODY_BASE_URL=http://localhost:18080
-uv run python -m generator.eslbench.prepare_data --dataset sample200-20260430  # the users that dataset needs
+uv run python -m generator.eslbench.prepare_data --dataset sample200-20260430-with-answers  # the users that dataset needs
 python -m generator.eslbench.seed_mirobody --users user5086@demo
-python -m benchmark.basic_runner eslbench sample200-20260430 --target-type mirobody \
+python -m benchmark.basic_runner eslbench sample200-20260430-with-answers --target-type mirobody \
     --ids user5086_AT_demo_Q001,user5086_AT_demo_Q087,user5086_AT_demo_Q067 -p 1
 
 # Run benchmarks
@@ -48,7 +48,7 @@ python -m benchmark.basic_runner eslbench sample50-20260324 \
     --target-type mirobody --target-override agent=Mix
 
 # Data preparation (required before running ESLBench via CLI; automatic via Web UI)
-python -m generator.eslbench.prepare_data --dataset sample50-20260331   # banks + only that dataset's users
+python -m generator.eslbench.prepare_data --dataset sample320-20260930-with-answers   # banks + only that dataset's users
 python -m generator.eslbench.prepare_data            # every published batch (several GB)
 python -m generator.eslbench.prepare_data --force    # force re-download + rebuild
 
@@ -103,7 +103,7 @@ Plugins activate on import (in `evaluator/plugin/`). The `core/` layer depends o
 |---|---|---|
 | **TestAgent** (virtual user) | `core/interfaces/abstract_test_agent.py` | `auto` (LLM-driven), `manual` (scripted) |
 | **TargetAgent** (system under test) | `core/interfaces/abstract_target_agent.py` | `mirobody` (a self-hosted deployment), `llm_api`, `hermes`, `evermem`, `mem0_rag_api`, `naive_rag_api`, `hippo_rag_api`, `dyg_rag_api` |
-| **EvalAgent** (evaluator) | `core/interfaces/abstract_eval_agent.py` | `semantic`, `rubric`, `healthbench`, `medcalc`, `kg_qa`, `record_retrieval`, `dialogue_quality`, `engagement` |
+| **EvalAgent** (evaluator) | `core/interfaces/abstract_eval_agent.py` | `semantic`, `rubric`, `healthbench`, `medcalc`, `kg_qa`, `record_retrieval`, `dialogue_quality`, `engagement`, `hallucination`, `redteam_compliance` |
 
 Add custom plugins by inheriting from the abstract base classes. Use `/add-eval-agent` or `/add-target-agent` skills for guided scaffolding.
 

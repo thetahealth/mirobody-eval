@@ -1,14 +1,14 @@
 """
-EvermemTargetAgent — EverMemOS 记忆增强问答（仅搜索，不灌入数据）
+EvermemTargetAgent — EverMemOS memory-augmented QA (search only; data is loaded beforehand)
 
-注册名称: "evermem"
+Registered name: "evermem"
 
-实现流程:
-1. 将 user_email 映射为 EverMemOS user_id: holyeval_eslbench_{dir_name}
-2. 调用 EverMemOSClient.search(user_id, query, top_k) 检索记忆
-3. 拼接 RAG prompt + few-shot 示例 → LLM 生成答案
+Flow:
+1. Map user_email to an EverMemOS user_id: holyeval_eslbench_{dir_name}
+2. Retrieve memories with EverMemOSClient.search(user_id, query, top_k)
+3. Build the RAG prompt with few-shot examples → the LLM answers
 
-数据灌入由独立的 preload 脚本完成，本 agent 仅负责搜索与问答。
+Loading the data into EverMemOS is done by a separate preload script; this agent only searches and answers.
 """
 
 import logging
@@ -75,14 +75,14 @@ def _build_rag_input(query: str, memories: list[dict]) -> str:
 
 
 class EvermemTargetInfo(BaseModel):
-    """EverMemOS 记忆增强被测目标配置"""
+    """EverMemOS memory-augmented target configuration"""
 
     model_config = ConfigDict(
         extra="forbid",
         json_schema_extra={
             "examples": [
                 {
-                    "_comment": "默认配置",
+                    "_comment": "Default",
                     "type": "evermem",
                     "model": "gemini-3-flash-preview",
                     "user_email": "user110@demo",
@@ -90,7 +90,7 @@ class EvermemTargetInfo(BaseModel):
             ],
         },
     )
-    type: Literal["evermem"] = Field(description="目标类型")
+    type: Literal["evermem"] = Field(description="Target type")
     model: Literal[
         "gpt-5.4",
         "gpt-5.2",
@@ -103,10 +103,10 @@ class EvermemTargetInfo(BaseModel):
         "anthropic/claude-sonnet-4.6",
         "minimax/minimax-m2.7",
         "z-ai/glm-5.1",
-    ] = Field(description="生成模型名称")
-    user_email: Optional[str] = Field(None, description="用户邮箱（映射到 EverMemOS user_id）")
-    top_k: int = Field(10, description="检索记忆条数", ge=1, le=100)
-    system_prompt: Optional[str] = Field(None, description="自定义系统提示词（默认使用 HippoRAG 同款）")
+    ] = Field(description="Answer model")
+    user_email: Optional[str] = Field(None, description="User email (maps to the EverMemOS user_id)")
+    top_k: int = Field(10, description="Number of memories retrieved", ge=1, le=100)
+    system_prompt: Optional[str] = Field(None, description="Custom system prompt (default: the same one HippoRAG uses)")
 
 
 # ============================================================
@@ -125,7 +125,7 @@ class EvermemTargetAgent(AbstractTargetAgent, name="evermem", params_model=Everm
             " 00-9-9zm3.75 11.625a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"
         ),
         "color": "#8b5cf6",
-        "features": ["RAG", "EverMemOS", "预灌入"],
+        "features": ["RAG", "EverMemOS", "Preloaded"],
     }
     _cost_meta = {
         "est_input_tokens": 8000,
