@@ -337,6 +337,9 @@ mirobody-eval/
 | **ESLBench-Distractor** | —— | `sample`（60）、`distractor-behavioral-20260723`（120）、`distractor-computable-20260723`（400） | 对干扰上下文的稳健性（复用 ESLBench 已准备好的数据） |
 | **Virtual User** | —— | `round1`（15）、`round2`（60） | 开场白的互动质量 |
 
+HealthBench 数据为 MIT 许可（OpenAI）；MedCalc-Bench 数据为 CC BY-SA 4.0，不属于本仓库的 MIT 许可。
+出处与许可全文见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
 ### ESLBench —— 事件驱动的合成纵向基准
 
 ESLBench（[arXiv:2604.02834](https://arxiv.org/abs/2604.02834)）评测纵向健康推理能力——在多来源患者轨迹（设备数据流、临床检查、生活事件）之间对齐、聚合与归因的能力。它建立在一个事件驱动的合成框架上：每个用户的轨迹被建模为一个基线健康状态，加上一系列带明确时间核（sigmoid 起效、指数衰减）的离散事件，因此标准答案可由程序算出。
