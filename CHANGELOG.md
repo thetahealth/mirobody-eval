@@ -10,6 +10,7 @@ Versions are git tags on `main` (`0.1.0`, `0.2.0`, …). Each entry links the pu
 
 ### Documentation
 
+- The READMEs describe what ships now: nine benchmarks instead of five, Dialogue Quality and Virtual User's `layer2-*` sets in the benchmark table, case counts for HealthBench and MedCalc-Bench, and ESL-Bench Distractor's `sample60-20260723`. The Web UI section shows the current pages (Run Eval, a report with a case open, Benchmarks, Virtual Users) in place of March screenshots of the HolyEval UI, and the run animation is a replay of a real run from its saved report instead of a mock-up whose output the runner never printed. ESL-Bench links point at `mirobody/ESL-Bench`, where the dataset moved (the old `healthmemoryarena/ESL-Bench` URL redirects) ([#PR](https://github.com/thetahealth/mirobody-eval/pull/PR)).
 - The five Quick Start guides in the Web UI match the code again: `--target-type` is required when a suite lists several targets (it was said to default to the first); ESL-Bench data prep takes `--dataset` and needs no `HF_TOKEN`; `metadata.json` is documented in its current list form with `editable`, `prepare` and `params` (`target_configurable` is ignored); report names include the target type; `mirobody`, `dialogue_quality`, `--user-model` / `--eval-model` / `--system-prompt` / `--target-override` / `--resume` and the MedHall / MedHarm suites are covered; commands use `uv run`. The READMEs and skills point at datasets that can be scored ([#48](https://github.com/thetahealth/mirobody-eval/pull/48)).
 
 ### MedHall-Bench
