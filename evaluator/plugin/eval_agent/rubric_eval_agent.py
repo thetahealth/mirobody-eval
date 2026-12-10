@@ -14,7 +14,8 @@ Per turn, `LatencyBudget` (total seconds, TTFT seconds) is scored via a linear
 piecewise function: within budget → 1.0, at 2× budget → 0.0. Missing TTFT data
 is skipped (not penalized) so targets that don't surface TTFT degrade gracefully.
 
-Output: always `result="scored"` with continuous `score`; does not emit pass/fail.
+Output: `result="scored"` with continuous `score`; does not emit pass/fail. A judge that never
+gives parseable scores leaves the case ungraded (`result="error"`) instead of scoring it 0.
 """
 
 from __future__ import annotations
@@ -35,6 +36,7 @@ from evaluator.core.schema import (
     SessionInfo,
     TestAgentMemory,
 )
+from evaluator.plugin.eval_agent.kg_qa_eval_agent import JudgeUnavailable
 from evaluator.utils.llm import accumulate_usage, do_execute
 from evaluator.utils.signals import compute_signal, has_signal
 
@@ -314,7 +316,8 @@ class RubricEvalAgent(AbstractEvalAgent, name="rubric", params_model=RubricEvalI
             )
         except Exception as e:
             logger.error("[RubricEval] evaluation failed: %s", e, exc_info=True)
-            return EvalResult(result="error", score=0.0, feedback=f"rubric eval error: {e}")
+            kind = "judge_error" if isinstance(e, JudgeUnavailable) else "evaluator_error"
+            return EvalResult(result="error", score=0.0, feedback=f"{kind} [rubric]: {e}")
 
     # ------------------------------------------------------------------
     # Turn-level evaluation
@@ -477,8 +480,8 @@ class RubricEvalAgent(AbstractEvalAgent, name="rubric", params_model=RubricEvalI
             )
 
         parsed = await self._call_judge(prompt)
-        scores = parsed.get("scores", {}) if parsed else {}
-        comments = parsed.get("comments", {}) if parsed else {}
+        scores = parsed.get("scores", {})
+        comments = parsed.get("comments", {})
 
         results: List[Dict[str, Any]] = []
         for c in items:
@@ -496,7 +499,7 @@ class RubricEvalAgent(AbstractEvalAgent, name="rubric", params_model=RubricEvalI
             )
         return results
 
-    async def _call_judge(self, prompt: str) -> Optional[dict]:
+    async def _call_judge(self, prompt: str) -> dict:
         max_retries = 3
         for attempt in range(max_retries):
             try:
@@ -523,8 +526,8 @@ class RubricEvalAgent(AbstractEvalAgent, name="rubric", params_model=RubricEvalI
                     max_retries,
                     e,
                 )
-        logger.error("[RubricEval] judge retries exhausted, all rubrics default to 0")
-        return None
+        # No verdict at all: the case cannot be scored, so it is ungraded rather than every rubric 0.
+        raise JudgeUnavailable(f"rubric judge gave no parseable scores after {max_retries} attempts")
 
     # ------------------------------------------------------------------
     # Signal scoring (local)

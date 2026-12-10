@@ -59,6 +59,7 @@ from evaluator.core.schema import (
     SessionInfo,
     TestAgentMemory,
 )
+from evaluator.plugin.eval_agent.kg_qa_eval_agent import JudgeUnavailable
 from evaluator.utils.llm import do_execute
 
 logger = logging.getLogger(__name__)
@@ -264,12 +265,11 @@ class SemanticEvalAgent(AbstractEvalAgent, name="semantic", params_model=Semanti
                 user_context=getattr(self.user_info, "context", None) if self.user_info else None,
             )
         except Exception as e:
+            # Ungraded, not zero: a judge that never gave a verdict, or a bug here, says nothing
+            # about the system under test (CLAUDE.md, "Ungraded Cases Are Not Zeros").
             logger.error("[SemanticEval] Evaluation error: %s", e, exc_info=True)
-            return EvalResult(
-                result="fail",
-                score=0.0,
-                feedback=f"Evaluation error: {e}",
-            )
+            kind = "judge_error" if isinstance(e, JudgeUnavailable) else "evaluator_error"
+            return EvalResult(result="error", score=0.0, feedback=f"{kind} [semantic]: {e}")
 
     # ----------------------------------------------------------
     # Core evaluation method: all params are simple types, can be called directly for integration testing
@@ -350,25 +350,23 @@ Please evaluate on the following dimensions, scoring each independently (0-100):
 Please output the evaluation result."""
 
         # ---- 4. Call LLM ----
-        result = await do_execute(
-            model=self.model,
-            system_prompt=system_prompt,
-            input=input_prompt,
-            response_format=_EvalLLMResponse,
-            max_tokens=2000,
-        )
+        try:
+            result = await do_execute(
+                model=self.model,
+                system_prompt=system_prompt,
+                input=input_prompt,
+                response_format=_EvalLLMResponse,
+                max_tokens=2000,
+            )
+        except Exception as e:
+            raise JudgeUnavailable(f"semantic judge call failed: {e}") from e
 
         # Accumulate cost
         self._accumulate_cost(result.usage)
 
         # ---- 5. Parse results, calculate weighted total score ----
         if result.data is None:
-            logger.warning("[SemanticEval] LLM structured output parsing failed, raw content: %s", result.content[:500])
-            return EvalResult(
-                result="fail",
-                score=0.0,
-                feedback=f"LLM structured output parsing failed: {result.content[:200]}",
-            )
+            raise JudgeUnavailable(f"semantic judge reply had no parseable verdict: {result.content[:200]}")
 
         eval_response: _EvalLLMResponse = result.data
 
