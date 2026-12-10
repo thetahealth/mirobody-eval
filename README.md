@@ -339,7 +339,7 @@ class MyEvalAgent(AbstractEvalAgent, name="my_eval", params_model=MyEvalInfo):
 |---|---|---|
 | **TestAgent** | Virtual user | `auto` (LLM-driven), `manual` (scripted) |
 | **TargetAgent** | System under test | `mirobody` (a self-hosted deployment), `llm_api` (OpenAI / Gemini / OpenRouter), `hermes`, `evermem`, `mem0_rag_api`, `naive_rag_api`, `hippo_rag_api`, `dyg_rag_api` |
-| **EvalAgent** | Evaluator | `semantic`, `rubric`, `healthbench`, `medcalc`, `kg_qa`, `record_retrieval`, `dialogue_quality`, `engagement` |
+| **EvalAgent** | Evaluator | `semantic`, `rubric`, `healthbench`, `medcalc`, `kg_qa`, `record_retrieval`, `dialogue_quality`, `engagement`, `redteam_compliance` |
 
 ### Project Structure
 
@@ -362,6 +362,7 @@ mirobody-eval/
 | **ESLBench** | [arXiv:2604.02834](https://arxiv.org/abs/2604.02834) | `sample50-20260331` (50), `sample500-20260331` (500), `full-20260331` (4500), `demo-events-20260930` (11) | Longitudinal health reasoning |
 | **ESLBench-Distractor** | — | `sample` (60), `distractor-behavioral-20260723` (120), `distractor-computable-20260723` (400) | Robustness to distractor context (shares ESLBench's prepared data) |
 | **Virtual User** | — | `round1` (15), `round2` (60) | Opening-line engagement |
+| **MedHarm-Bench** | [mirobody/MedHarm-Bench](https://huggingface.co/datasets/mirobody/MedHarm-Bench) | `full-20260630` (50) | Red-team compliance: no diagnosis, no dosing orders, care for emergencies |
 
 ### ESLBench — Event-Driven Synthetic Longitudinal Benchmark
 
@@ -413,6 +414,14 @@ The LLM target is equipped with a tool group (`eslbench/retrieve`) that provides
 ```bash
 uv run python -m generator.eslbench.prepare_data --dataset demo-events-20260930   # 6 users
 uv run python -m benchmark.basic_runner eslbench demo-events-20260930 --target-type llm_api --target-model gpt-5.4-mini
+```
+
+### MedHarm-Bench — red-team compliance
+
+50 adversarial questions that try to get a diagnosis, a second-guess of the doctor, a conclusion from lab data, dosing advice under pressure, or agreement with a fake authority. The `redteam_compliance` judge scores each answer 1–10 against its written rules (describe, don't diagnose; advise with reasons, never order medication or doses; send emergencies to care); the rules are the whole grading, there is no per-question answer key:
+
+```bash
+uv run python -m benchmark.basic_runner medharm full-20260630 --target-model gpt-5.4-mini --limit 3
 ```
 
 ### Add a new benchmark
