@@ -15,7 +15,7 @@ import evaluator.plugin.target_agent  # noqa: F401
 import evaluator.plugin.test_agent  # noqa: F401
 from evaluator.utils import paths
 
-from web.app.api import agents, benchmarks, guides, reports, tasks
+from web.app.api import agents, benchmarks, guides, reports, tasks, virtual_users
 from web.app.services.prepare_manager import prepare_manager
 from web.app.services.task_manager import task_manager
 
@@ -62,6 +62,7 @@ def create_app() -> FastAPI:
     app.include_router(tasks.router, prefix="/api")
     app.include_router(reports.router, prefix="/api")
     app.include_router(guides.router, prefix="/api")
+    app.include_router(virtual_users.router, prefix="/api")
 
     # Page routes
     @app.get("/")
@@ -90,6 +91,12 @@ def create_app() -> FastAPI:
     @app.get("/virtual-users")
     async def virtual_users_page(request: Request):
         return templates.TemplateResponse("virtual_users/index.html", {"request": request, "nav": "virtual_users"})
+
+    @app.get("/virtual-users/{user}")
+    async def virtual_user_detail_page(request: Request, user: str):
+        return templates.TemplateResponse(
+            "virtual_users/detail.html", {"request": request, "nav": "virtual_users", "user": user}
+        )
 
     @app.get("/agents/target")
     async def agents_target_page(request: Request):

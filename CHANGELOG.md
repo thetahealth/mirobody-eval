@@ -10,6 +10,7 @@ Versions are git tags on `main` (`0.1.0`, `0.2.0`, …). Each entry links the pu
 
 ### Web UI
 
+- The Virtual Users page is no longer a placeholder: it lists the synthetic users prepared on this machine (the people behind ESL-Bench, its distractor set and MedHall's record questions) with their conditions, latest exam and the datasets that ask about them, and each user opens to the view the Health Memory Arena gives its sample patients — profile, treatment, lifestyle, weekly-mean device trajectories for six indicators, every life event and every exam. Read-only and offline: nothing is fetched or generated. ([#47](https://github.com/thetahealth/mirobody-eval/pull/47))
 - In a reply's tool-call list, consecutive calls to the same tool are one row (`28–43  query_duckdb  ×16`) that opens to the calls. Every call is still listed with its own step number; the report data is unchanged ([#37](https://github.com/thetahealth/mirobody-eval/pull/37)).
 - The report list is a table: benchmark / dataset, model, cases, average score, cost, finish time. The internal target label, the always-`completed` badge and the raw filename are gone from the row; the filename still searches and shows on hover ([#33](https://github.com/thetahealth/mirobody-eval/pull/33)).
 - A model missing from the price table is no longer priced as gpt-4.1. A total that leaves one out reads `—` or `≥ $x`, and the report page says how many models are unpriced. `provider:` and `openai/` prefixes are looked up by the bare model ([#33](https://github.com/thetahealth/mirobody-eval/pull/33)).
