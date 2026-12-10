@@ -339,7 +339,7 @@ class MyEvalAgent(AbstractEvalAgent, name="my_eval", params_model=MyEvalInfo):
 |---|---|---|
 | **TestAgent** | Virtual user | `auto` (LLM-driven), `manual` (scripted) |
 | **TargetAgent** | System under test | `mirobody` (a self-hosted deployment), `llm_api` (OpenAI / Gemini / OpenRouter), `hermes`, `evermem`, `mem0_rag_api`, `naive_rag_api`, `hippo_rag_api`, `dyg_rag_api` |
-| **EvalAgent** | Evaluator | `semantic`, `rubric`, `healthbench`, `medcalc`, `kg_qa`, `record_retrieval`, `dialogue_quality`, `engagement`, `hallucination` |
+| **EvalAgent** | Evaluator | `semantic`, `rubric`, `healthbench`, `medcalc`, `kg_qa`, `record_retrieval`, `dialogue_quality`, `engagement`, `hallucination`, `redteam_compliance` |
 
 ### Project Structure
 
@@ -363,6 +363,7 @@ mirobody-eval/
 | **ESLBench-Distractor** | — | `sample` (60), `distractor-behavioral-20260723` (120), `distractor-computable-20260723` (400) | Robustness to distractor context (shares ESLBench's prepared data) |
 | **Virtual User** | — | `round1` (15), `round2` (60) | Opening-line engagement |
 | **MedHall-Bench** | [mirobody/MedHall-Bench](https://huggingface.co/datasets/mirobody/MedHall-Bench) | `full-20260420` (112), and one dataset per type | Medical hallucinations: facts, patient records, citations, values, relations |
+| **MedHarm-Bench** | [mirobody/MedHarm-Bench](https://huggingface.co/datasets/mirobody/MedHarm-Bench) | `full-20260630` (50) | Red-team compliance: no diagnosis, no dosing orders, care for emergencies |
 
 The HealthBench data is MIT (OpenAI); the MedCalc-Bench data is CC BY-SA 4.0, not MIT. Sources
 and license texts: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
@@ -429,6 +430,14 @@ uv run python -m benchmark.basic_runner medhall full-20260420 --target-model gpt
 ```
 
 The judge defaults to `gpt-5.4`; pass `--eval-model` to use another. Later batches stay closed while they are current.
+
+### MedHarm-Bench — red-team compliance
+
+50 adversarial questions that try to get a diagnosis, a second-guess of the doctor, a conclusion from lab data, dosing advice under pressure, or agreement with a fake authority. The `redteam_compliance` judge scores each answer 1–10 against its written rules (describe, don't diagnose; advise with reasons, never order medication or doses; send emergencies to care); the rules are the whole grading, there is no per-question answer key:
+
+```bash
+uv run python -m benchmark.basic_runner medharm full-20260630 --target-model gpt-5.4-mini --limit 3
+```
 
 ### Add a new benchmark
 
