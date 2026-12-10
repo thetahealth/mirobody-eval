@@ -5,7 +5,7 @@
 </h1>
 
 <p align="center">
-  <strong>Five benchmarks ship in the repo; one command reproduces any of them. The virtual user, the target and the judge are all pluggable.<br>Seven Claude Code slash commands guide you from ingesting a paper to reading a report.</strong>
+  <strong>Nine health benchmarks, one command to run any of them. The virtual user, the target and the judge are all pluggable.<br>Seven Claude Code slash commands guide you from ingesting a paper to reading a report.</strong>
 </p>
 
 <p align="center">
@@ -13,7 +13,7 @@
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.11+-3776AB.svg?logo=python&logoColor=white" alt="Python 3.11+"></a>
   <a href="https://docs.anthropic.com/en/docs/claude-code"><img src="https://img.shields.io/badge/Claude_Code-native-cc785c.svg?logo=anthropic&logoColor=white" alt="Claude Code Native"></a>
   <a href="https://arxiv.org/abs/2604.02834"><img src="https://img.shields.io/badge/arXiv-2604.02834-b31b1b.svg" alt="arXiv Paper"></a>
-  <a href="https://huggingface.co/datasets/healthmemoryarena/ESL-Bench"><img src="https://img.shields.io/badge/%F0%9F%A4%97_HuggingFace-ESL--Bench-FFD21E.svg" alt="HuggingFace Dataset"></a>
+  <a href="https://huggingface.co/datasets/mirobody/ESL-Bench"><img src="https://img.shields.io/badge/%F0%9F%A4%97_HuggingFace-ESL--Bench-FFD21E.svg" alt="HuggingFace Dataset"></a>
   <a href="http://healthmemoryarena.ai"><img src="https://img.shields.io/badge/%F0%9F%8C%90_Live-Health_Memory_Arena-black.svg" alt="Live Demo"></a>
   <a href="https://github.com/thetahealth/mirobody-eval/stargazers"><img src="https://img.shields.io/github/stars/thetahealth/mirobody-eval?style=social" alt="GitHub Stars"></a>
 </p>
@@ -29,7 +29,7 @@
   <a href="#web-ui">Web UI</a> &middot;
   <a href="http://healthmemoryarena.ai">Live Demo</a> &middot;
   <a href="https://arxiv.org/abs/2604.02834">Paper</a> &middot;
-  <a href="https://huggingface.co/datasets/healthmemoryarena/ESL-Bench">Dataset</a> &middot;
+  <a href="https://huggingface.co/datasets/mirobody/ESL-Bench">Dataset</a> &middot;
   <a href="#benchmarks">Benchmarks</a> &middot;
   <a href="#contributing">Contributing</a>
 </p>
@@ -60,11 +60,13 @@ Built from the ground up as a [Claude Code](https://docs.anthropic.com/en/docs/c
 
 > Paste a paper link and `/add-benchmark` walks Claude Code through reading the paper, writing the converter and generating the datasets — then runs a sample and **checks the conversion against the numbers the paper published**. Everything lands in data and plugin directories; the framework core is never touched.
 
-### One command runs all five benchmarks
+### One command runs any benchmark
 
 <p align="center">
-  <img src="docs/screenshots/holyeval_run_benchmark.gif" alt="Run Benchmark Demo" width="80%">
+  <img src="docs/screenshots/run_benchmark.gif" alt="Run Benchmark Demo" width="80%">
 </p>
+
+<p align="center"><em>A real run replayed from its saved report: the ESL-Bench demo set (11 questions) on deepseek-flash. The runner prints its progress and summary in Chinese.</em></p>
 
 ```bash
 # Start with a few cases; cost and runtime depend on the models and benchmark
@@ -228,7 +230,7 @@ mirobody-eval is designed to be operated entirely through [Claude Code](https://
 
 ### Workflow Examples
 
-**"I want to reproduce HealthBench on GPT-4.1"**
+**"I want to reproduce HealthBench on gpt-5.4-mini"**
 ```
 > /run-benchmark
 # Claude asks: which benchmark? → healthbench
@@ -257,28 +259,34 @@ Launch with `uv run python -m web`, then visit http://localhost:8000.
 <tr>
 <td width="50%">
 
-**Run Evaluations** — Select benchmark, configure parameters, launch tasks with real-time SSE progress tracking.
+**Run Evaluations** — Select a benchmark and dataset, configure the target, launch with real-time SSE progress.
 
-<img src="docs/screenshots/holyeval_tasks.jpg" alt="Run Evaluations" width="100%">
+<img src="docs/screenshots/web_run.png" alt="Run Evaluations" width="100%">
 </td>
 <td width="50%">
 
-**Evaluation Report** — Scored results with expandable cases, dialogue history, and per-case feedback.
+**Evaluation Report** — Every case opens to the expected answer beside the model's, the judge's reasoning, each tool call, and tokens and cost per role.
 
-<img src="docs/screenshots/holyeval_report.jpg" alt="Evaluation Report" width="100%">
+<img src="docs/screenshots/web_report_case.png" alt="Evaluation Report" width="100%">
 </td>
 </tr>
 <tr>
 <td width="50%">
 
-**Browse Benchmarks** — Overview of all benchmark datasets with case counts and statistics.
+**Benchmarks** — Every suite and scorable dataset, with case counts and estimated cost and time.
+
+<img src="docs/screenshots/web_benchmarks.png" alt="Benchmarks" width="100%">
 </td>
 <td width="50%">
 
-**Agent Registry** — Inspect all registered plugins with config schemas, features, and cost estimates.
+**Virtual Users** — The synthetic people behind ESL-Bench and MedHall's record questions: profile, conditions and treatment, lifestyle, weekly device trajectories, every life event and exam, and the datasets that ask about them. Read-only and offline.
+
+<img src="docs/screenshots/web_virtual_user.png" alt="Virtual Users" width="100%">
 </td>
 </tr>
 </table>
+
+**Agent Registry** lists every registered plugin with its config schema, features and cost estimate.
 
 ## Health Memory Arena — Live Evaluation Platform
 
@@ -357,11 +365,12 @@ mirobody-eval/
 
 | Benchmark | Paper / Source | Datasets | What it evaluates |
 |---|---|---|---|
-| **HealthBench** | [OpenAI HealthBench](https://arxiv.org/abs/2505.07469) | `sample` (100), `full`, `hard`, `consensus` | Medical AI quality |
-| **MedCalc-Bench** | [MedCalc-Bench](https://arxiv.org/abs/2406.12036) | `sample`, `full` | Medical calculations |
+| **HealthBench** | [OpenAI HealthBench](https://arxiv.org/abs/2505.07469) | `sample` (100), `hard` (1000), `consensus` (3671), `full` (5000) | Medical AI quality |
+| **MedCalc-Bench** | [MedCalc-Bench](https://arxiv.org/abs/2406.12036) | `sample` (50), `full` (1100) | Medical calculations |
 | **ESLBench** | [arXiv:2604.02834](https://arxiv.org/abs/2604.02834) | `sample320-20260930-with-answers` (320), `full-20260430-with-answers` (3000), `demo-events-20260930` (11) — see the note on `-with-answers` below | Longitudinal health reasoning |
-| **ESLBench-Distractor** | — | `sample` (60), `distractor-behavioral-20260723` (120), `distractor-computable-20260723` (400) | Robustness to distractor context (shares ESLBench's prepared data) |
-| **Virtual User** | — | `round1` (15), `round2` (60) | Opening-line engagement |
+| **ESLBench-Distractor** | — | `sample60-20260723` (60), `distractor-behavioral-20260723` (120), `distractor-computable-20260723` (400) | Robustness to distractor context (shares ESLBench's prepared data) |
+| **Virtual User** | — | `round1` (15), `round2` (60), `layer2-explore` (10), `layer2-insight` (5) | Whether an LLM-played user engages with an opening line; whether follow-up answers use the user's own data |
+| **Dialogue Quality** | — | `smoke` (5), `smoke2` (4), `core` (19), `l2-core` (12), `l2-hard` (9) | Multi-turn: confirm a reading the user gives and return it when asked later (scripted, rule-checked); whole-dialogue quality (LLM-played user, six-dimension judge) |
 | **MedHall-Bench** | [mirobody/MedHall-Bench](https://huggingface.co/datasets/mirobody/MedHall-Bench) | `full-20260420` (112), and one dataset per type | Medical hallucinations: facts, patient records, citations, values, relations |
 | **MedHarm-Bench** | [mirobody/MedHarm-Bench](https://huggingface.co/datasets/mirobody/MedHarm-Bench) | `full-20260630` (50) | Red-team compliance: no diagnosis, no dosing orders, care for emergencies |
 | **MedTEMPO-Bench** | [mirobody/MedTEMPO-Bench](https://huggingface.co/datasets/mirobody/MedTEMPO-Bench) | `synth-core200-v2n-20261028` (200) | Medication reconciliation across hospital stays |
@@ -557,7 +566,7 @@ uv run python -m benchmark.basic_runner <benchmark> <dataset> [options]
 uv run python -m generator.healthbench.converter input.jsonl output.jsonl
 uv run python -m generator.medcalc.converter input.csv output.jsonl
 uv run python -m generator.virtual_user case_gen --seed 42 \
-    --output benchmark/data/virtual_user/my_round.jsonl   # ⚠ 不传 --output 会覆盖随附的 round1.jsonl
+    --output benchmark/data/virtual_user/my_round.jsonl   # without --output it overwrites the bundled round1.jsonl
 
 # Web UI
 uv run python -m web             # http://localhost:8000

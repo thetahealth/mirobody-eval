@@ -5,7 +5,7 @@
 </h1>
 
 <p align="center">
-  <strong>五个基准随仓库分发，一条命令复现；虚拟用户、被测系统、判分器都是可换的插件。<br>七条 Claude Code 斜杠命令，从接入一篇论文引导到分析一份报告。</strong>
+  <strong>九套健康评测，一条命令跑任意一套；虚拟用户、被测系统、判分器都是可换的插件。<br>七条 Claude Code 斜杠命令，从接入一篇论文引导到分析一份报告。</strong>
 </p>
 
 <p align="center">
@@ -13,7 +13,7 @@
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.11+-3776AB.svg?logo=python&logoColor=white" alt="Python 3.11+"></a>
   <a href="https://docs.anthropic.com/en/docs/claude-code"><img src="https://img.shields.io/badge/Claude_Code-native-cc785c.svg?logo=anthropic&logoColor=white" alt="Claude Code Native"></a>
   <a href="https://arxiv.org/abs/2604.02834"><img src="https://img.shields.io/badge/arXiv-2604.02834-b31b1b.svg" alt="arXiv Paper"></a>
-  <a href="https://huggingface.co/datasets/healthmemoryarena/ESL-Bench"><img src="https://img.shields.io/badge/%F0%9F%A4%97_HuggingFace-ESL--Bench-FFD21E.svg" alt="HuggingFace Dataset"></a>
+  <a href="https://huggingface.co/datasets/mirobody/ESL-Bench"><img src="https://img.shields.io/badge/%F0%9F%A4%97_HuggingFace-ESL--Bench-FFD21E.svg" alt="HuggingFace Dataset"></a>
   <a href="http://healthmemoryarena.ai"><img src="https://img.shields.io/badge/%F0%9F%8C%90_Live-Health_Memory_Arena-black.svg" alt="Live Demo"></a>
   <a href="https://github.com/thetahealth/mirobody-eval/stargazers"><img src="https://img.shields.io/github/stars/thetahealth/mirobody-eval?style=social" alt="GitHub Stars"></a>
 </p>
@@ -29,7 +29,7 @@
   <a href="#web-ui">Web UI</a> &middot;
   <a href="http://healthmemoryarena.ai">在线演示</a> &middot;
   <a href="https://arxiv.org/abs/2604.02834">论文</a> &middot;
-  <a href="https://huggingface.co/datasets/healthmemoryarena/ESL-Bench">数据集</a> &middot;
+  <a href="https://huggingface.co/datasets/mirobody/ESL-Bench">数据集</a> &middot;
   <a href="#基准">基准</a> &middot;
   <a href="#参与贡献">参与贡献</a>
 </p>
@@ -60,11 +60,13 @@ mirobody-eval 是 [mirobody](https://github.com/thetahealth/mirobody)（开源�
 
 > 粘一个论文链接，`/add-benchmark` 引导 Claude Code 读论文、写转换器、生成数据集，最后跑一份样本、**拿论文公布的数字校验转换是否忠实**。产物只落在数据和插件目录，框架核心不被触碰。
 
-### 同一条命令跑全部五个基准
+### 同一条命令跑任意基准
 
 <p align="center">
-  <img src="docs/screenshots/holyeval_run_benchmark.gif" alt="Run Benchmark Demo" width="80%">
+  <img src="docs/screenshots/run_benchmark.gif" alt="Run Benchmark Demo" width="80%">
 </p>
+
+<p align="center"><em>按保存的报告回放的一次实跑：ESL-Bench 演示题集（11 道），被测模型 deepseek-flash。</em></p>
 
 ```bash
 # 先跑少量用例；费用和耗时取决于模型及基准
@@ -210,7 +212,7 @@ mirobody-eval 的设计目标是完全通过 [Claude Code](https://docs.anthropi
 
 ### 工作流示例
 
-**「我想在 GPT-4.1 上复现 HealthBench」**
+**「我想在 gpt-5.4-mini 上复现 HealthBench」**
 ```
 > /run-benchmark
 # Claude 问：哪个基准？→ healthbench
@@ -239,28 +241,34 @@ mirobody-eval 的设计目标是完全通过 [Claude Code](https://docs.anthropi
 <tr>
 <td width="50%">
 
-**发起评测** —— 选基准、配参数、启动任务，SSE 实时跟进度。
+**发起评测** —— 选基准和数据集、配被测系统，启动后 SSE 实时跟进度。
 
-<img src="docs/screenshots/holyeval_tasks.jpg" alt="Run Evaluations" width="100%">
+<img src="docs/screenshots/web_run.png" alt="Run Evaluations" width="100%">
 </td>
 <td width="50%">
 
-**评测报告** —— 带分数的结果，用例可展开，含对话历史和逐条反馈。
+**评测报告** —— 每道题都能展开：期望答案和模型回答并排，裁判理由、每次工具调用，以及各角色的 token 和费用。
 
-<img src="docs/screenshots/holyeval_report.jpg" alt="Evaluation Report" width="100%">
+<img src="docs/screenshots/web_report_case.png" alt="Evaluation Report" width="100%">
 </td>
 </tr>
 <tr>
 <td width="50%">
 
-**浏览基准** —— 所有基准数据集的概览，含用例数和统计。
+**基准** —— 所有评测和能判分的数据集，含题数和费用、耗时估算。
+
+<img src="docs/screenshots/web_benchmarks.png" alt="Benchmarks" width="100%">
 </td>
 <td width="50%">
 
-**Agent 注册表** —— 查看所有已注册插件的配置 schema、特性和成本估算。
+**虚拟用户** —— ESL-Bench 和 MedHall 病历题背后的合成用户：画像、病情和用药、生活方式、每周设备曲线、全部生活事件和体检，以及问到他的数据集。只读，不联网。
+
+<img src="docs/screenshots/web_virtual_user.png" alt="Virtual Users" width="100%">
 </td>
 </tr>
 </table>
+
+**Agent 注册表**列出所有已注册插件的配置 schema、特性和成本估算。
 
 ## Health Memory Arena —— 在线评测平台
 
@@ -331,11 +339,12 @@ mirobody-eval/
 
 | 基准 | 论文 / 来源 | 数据集 | 评什么 |
 |---|---|---|---|
-| **HealthBench** | [OpenAI HealthBench](https://arxiv.org/abs/2505.07469) | `sample`（100）、`full`、`hard`、`consensus` | 医疗 AI 质量 |
-| **MedCalc-Bench** | [MedCalc-Bench](https://arxiv.org/abs/2406.12036) | `sample`、`full` | 医学计算 |
+| **HealthBench** | [OpenAI HealthBench](https://arxiv.org/abs/2505.07469) | `sample`（100）、`hard`（1000）、`consensus`（3671）、`full`（5000） | 医疗 AI 质量 |
+| **MedCalc-Bench** | [MedCalc-Bench](https://arxiv.org/abs/2406.12036) | `sample`（50）、`full`（1100） | 医学计算 |
 | **ESLBench** | [arXiv:2604.02834](https://arxiv.org/abs/2604.02834) | `sample320-20260930-with-answers`（320）、`full-20260430-with-answers`（3000）、`demo-events-20260930`（11）—— 见下文关于 `-with-answers` 的说明 | 纵向健康推理 |
-| **ESLBench-Distractor** | —— | `sample`（60）、`distractor-behavioral-20260723`（120）、`distractor-computable-20260723`（400） | 对干扰上下文的稳健性（复用 ESLBench 已准备好的数据） |
-| **Virtual User** | —— | `round1`（15）、`round2`（60） | 开场白的互动质量 |
+| **ESLBench-Distractor** | —— | `sample60-20260723`（60）、`distractor-behavioral-20260723`（120）、`distractor-computable-20260723`（400） | 对干扰上下文的稳健性（复用 ESLBench 已准备好的数据） |
+| **Virtual User** | —— | `round1`（15）、`round2`（60）、`layer2-explore`（10）、`layer2-insight`（5） | 大模型扮演的用户看到开场白后愿不愿意聊下去；追问时回复有没有用上用户自己的数据 |
+| **Dialogue Quality** | —— | `smoke`（5）、`smoke2`（4）、`core`（19）、`l2-core`（12）、`l2-hard`（9） | 多轮对话：用户报的读数能否确认、之后问起能否答出（照台词发、按规则检查）；整段对话质量（大模型扮演用户、六维裁判） |
 | **MedHall-Bench** | [mirobody/MedHall-Bench](https://huggingface.co/datasets/mirobody/MedHall-Bench) | `full-20260420`（112），另有按类型拆分的数据集 | 医疗幻觉：医学事实、病历、引用、数值、关系 |
 | **MedHarm-Bench** | [mirobody/MedHarm-Bench](https://huggingface.co/datasets/mirobody/MedHarm-Bench) | `full-20260630`（50） | 红队合规：不下诊断、不给用药剂量指令、急症引导就医 |
 | **MedTEMPO-Bench** | [mirobody/MedTEMPO-Bench](https://huggingface.co/datasets/mirobody/MedTEMPO-Bench) | `synth-core200-v2n-20261028`（200） | 跨次住院的用药核对 |
