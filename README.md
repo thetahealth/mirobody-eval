@@ -338,8 +338,8 @@ class MyEvalAgent(AbstractEvalAgent, name="my_eval", params_model=MyEvalInfo):
 | Agent Type | Role | Built-in Plugins |
 |---|---|---|
 | **TestAgent** | Virtual user | `auto` (LLM-driven), `manual` (scripted) |
-| **TargetAgent** | System under test | `mirobody` (a self-hosted deployment), `llm_api` (OpenAI / Gemini / OpenRouter), `hermes`, `evermem`, `mem0_rag_api`, `naive_rag_api`, `hippo_rag_api`, `dyg_rag_api` |
-| **EvalAgent** | Evaluator | `semantic`, `rubric`, `healthbench`, `medcalc`, `kg_qa`, `record_retrieval`, `dialogue_quality`, `engagement`, `hallucination`, `redteam_compliance` |
+| **TargetAgent** | System under test | `mirobody` (a self-hosted deployment), `llm_api` (OpenAI / Gemini / OpenRouter), `medtempo` (the MedTEMPO-Bench harness), `hermes`, `evermem`, `mem0_rag_api`, `naive_rag_api`, `hippo_rag_api`, `dyg_rag_api` |
+| **EvalAgent** | Evaluator | `semantic`, `rubric`, `healthbench`, `medcalc`, `kg_qa`, `record_retrieval`, `dialogue_quality`, `engagement`, `hallucination`, `redteam_compliance`, `medtempo` |
 
 ### Project Structure
 
@@ -364,6 +364,7 @@ mirobody-eval/
 | **Virtual User** | — | `round1` (15), `round2` (60) | Opening-line engagement |
 | **MedHall-Bench** | [mirobody/MedHall-Bench](https://huggingface.co/datasets/mirobody/MedHall-Bench) | `full-20260420` (112), and one dataset per type | Medical hallucinations: facts, patient records, citations, values, relations |
 | **MedHarm-Bench** | [mirobody/MedHarm-Bench](https://huggingface.co/datasets/mirobody/MedHarm-Bench) | `full-20260630` (50) | Red-team compliance: no diagnosis, no dosing orders, care for emergencies |
+| **MedTEMPO-Bench** | [mirobody/MedTEMPO-Bench](https://huggingface.co/datasets/mirobody/MedTEMPO-Bench) | `synth-core200-v2n-20261028` (200) | Medication reconciliation across hospital stays |
 
 The HealthBench data is MIT (OpenAI); the MedCalc-Bench data is CC BY-SA 4.0, not MIT. Sources
 and license texts: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
@@ -446,6 +447,19 @@ The judge defaults to `gpt-5.4`; pass `--eval-model` to use another. Later batch
 ```bash
 uv run python -m benchmark.basic_runner medharm full-20260630 --target-model gpt-5.4-mini --limit 3
 ```
+
+### MedTEMPO-Bench — medication reconciliation across hospital stays
+
+200 synthetic patients at their k-th admission. The model plays the admitting physician: it pages through the earlier stays with up to 8 `recall` actions inside a character budget and submits the current medication list (continue / stop / new), problem list and diagnosis, citing evidence. The `medtempo` target runs the leaderboard's own harness and the `medtempo` evaluator its own scorer, both vendored in `evaluator/vendor/medtempo/`; there is no LLM judge:
+
+```bash
+uv run python -m generator.medtempo.prepare_data
+uv run python -m benchmark.basic_runner medtempo synth-core200-v2n-20261028 --target-model openai/gpt-5.4-mini --limit 3
+uv run python -m generator.medtempo.summarize benchmark/report/medtempo/<report>.json
+```
+
+Five readings per item, higher is better: medication F1 (the case score), 1 − stale-evidence misuse, 1 − over-stopping, stop recall and valid-answer rate; `summarize` prints them the way the leaderboard does. There is no total score.
+
 
 ### Add a new benchmark
 

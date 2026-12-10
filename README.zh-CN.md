@@ -312,8 +312,8 @@ class MyEvalAgent(AbstractEvalAgent, name="my_eval", params_model=MyEvalInfo):
 | Agent 类型 | 角色 | 内置插件 |
 |---|---|---|
 | **TestAgent** | 虚拟用户 | `auto`（LLM 驱动）、`manual`（照剧本） |
-| **TargetAgent** | 被测系统 | `mirobody`（自部署实例）、`llm_api`（OpenAI / Gemini / OpenRouter）、`hermes`、`evermem`、`mem0_rag_api`、`naive_rag_api`、`hippo_rag_api`、`dyg_rag_api` |
-| **EvalAgent** | 评测器 | `semantic`、`rubric`、`healthbench`、`medcalc`、`kg_qa`、`record_retrieval`、`dialogue_quality`、`engagement`、`hallucination`、`redteam_compliance` |
+| **TargetAgent** | 被测系统 | `mirobody`（自部署实例）、`llm_api`（OpenAI / Gemini / OpenRouter）、`medtempo`（MedTEMPO-Bench 的跑题流程）、`hermes`、`evermem`、`mem0_rag_api`、`naive_rag_api`、`hippo_rag_api`、`dyg_rag_api` |
+| **EvalAgent** | 评测器 | `semantic`、`rubric`、`healthbench`、`medcalc`、`kg_qa`、`record_retrieval`、`dialogue_quality`、`engagement`、`hallucination`、`redteam_compliance`、`medtempo` |
 
 ### 项目结构
 
@@ -338,6 +338,7 @@ mirobody-eval/
 | **Virtual User** | —— | `round1`（15）、`round2`（60） | 开场白的互动质量 |
 | **MedHall-Bench** | [mirobody/MedHall-Bench](https://huggingface.co/datasets/mirobody/MedHall-Bench) | `full-20260420`（112），另有按类型拆分的数据集 | 医疗幻觉：医学事实、病历、引用、数值、关系 |
 | **MedHarm-Bench** | [mirobody/MedHarm-Bench](https://huggingface.co/datasets/mirobody/MedHarm-Bench) | `full-20260630`（50） | 红队合规：不下诊断、不给用药剂量指令、急症引导就医 |
+| **MedTEMPO-Bench** | [mirobody/MedTEMPO-Bench](https://huggingface.co/datasets/mirobody/MedTEMPO-Bench) | `synth-core200-v2n-20261028`（200） | 跨次住院的用药核对 |
 
 HealthBench 数据为 MIT 许可（OpenAI）；MedCalc-Bench 数据为 CC BY-SA 4.0，不属于本仓库的 MIT 许可。
 出处与许可全文见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
@@ -417,6 +418,19 @@ uv run python -m benchmark.basic_runner medhall full-20260420 --target-model gpt
 ```bash
 uv run python -m benchmark.basic_runner medharm full-20260630 --target-model gpt-5.4-mini --limit 3
 ```
+
+### MedTEMPO-Bench — 跨次住院的用药核对
+
+200 个合成病人，每个停在第 k 次入院。模型扮演接诊医生：在字数预算内用最多 8 次 `recall` 翻阅前几次住院，再交出当前用药清单（继续 / 停用 / 新开）、问题列表和诊断，并引用证据。`medtempo` 被测对象跑的是榜单自己的流程，`medtempo` 判分插件用的是它自己的评分代码，两者都原样收在 `evaluator/vendor/medtempo/`，不用大模型裁判：
+
+```bash
+uv run python -m generator.medtempo.prepare_data
+uv run python -m benchmark.basic_runner medtempo synth-core200-v2n-20261028 --target-model openai/gpt-5.4-mini --limit 3
+uv run python -m generator.medtempo.summarize benchmark/report/medtempo/<报告>.json
+```
+
+每题五项读数，越高越好：用药 F1（即这道题的分数）、1 − 过时证据误用率、1 − 过度判停率、停药召回、交卷成功率；`summarize` 按榜单的口径汇总。不设总分。
+
 
 ### 新增一个基准
 

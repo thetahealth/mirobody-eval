@@ -18,6 +18,7 @@ TargetAgent encapsulates the integration layer for the system under test, respon
 | `naive_rag_api` | Baseline RAG over the case's own corpus |
 | `hippo_rag_api` | HippoRAG service |
 | `dyg_rag_api` | DyG-GraphRAG service (vendored under `evaluator/vendor/dyg_graphrag/`) |
+| `medtempo` | Runs one MedTEMPO-Bench item through the leaderboard's harness (vendored under `evaluator/vendor/medtempo/`) and returns the submission as a `custom` reaction |
 
 ## Development Steps
 
@@ -84,7 +85,7 @@ uv run ruff check evaluator/plugin/target_agent/
 - **Lazy initialization**: Authentication/connection setup is triggered on first call
 - **Response format**: `TargetAgentReaction(type="message", message_list=[{"content": "..."}])` for a chat
   reply; `type="custom"` with `custom_content={...}` for a structured result an evaluator reads directly
-  directly. Set only the field that matches `type` — any other one is rejected
+  (as `medtempo` does). Set only the field that matches `type` — any other one is rejected
 - **Resource cleanup**: `cleanup()` is optional; the orchestrator calls it after the case if the plugin
   defines it, so add it when the target holds network connections
 - **Environment variables**: Infrastructure parameters (base_url, timeout) go in `.env`; business parameters go in the config model

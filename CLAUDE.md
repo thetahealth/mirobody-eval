@@ -102,8 +102,8 @@ Plugins activate on import (in `evaluator/plugin/`). The `core/` layer depends o
 | Agent Type | Interface | Built-in Plugins |
 |---|---|---|
 | **TestAgent** (virtual user) | `core/interfaces/abstract_test_agent.py` | `auto` (LLM-driven), `manual` (scripted) |
-| **TargetAgent** (system under test) | `core/interfaces/abstract_target_agent.py` | `mirobody` (a self-hosted deployment), `llm_api`, `hermes`, `evermem`, `mem0_rag_api`, `naive_rag_api`, `hippo_rag_api`, `dyg_rag_api` |
-| **EvalAgent** (evaluator) | `core/interfaces/abstract_eval_agent.py` | `semantic`, `rubric`, `healthbench`, `medcalc`, `kg_qa`, `record_retrieval`, `dialogue_quality`, `engagement`, `hallucination`, `redteam_compliance` |
+| **TargetAgent** (system under test) | `core/interfaces/abstract_target_agent.py` | `mirobody` (a self-hosted deployment), `llm_api`, `medtempo` (MedTEMPO-Bench harness), `hermes`, `evermem`, `mem0_rag_api`, `naive_rag_api`, `hippo_rag_api`, `dyg_rag_api` |
+| **EvalAgent** (evaluator) | `core/interfaces/abstract_eval_agent.py` | `semantic`, `rubric`, `healthbench`, `medcalc`, `kg_qa`, `record_retrieval`, `dialogue_quality`, `engagement`, `hallucination`, `redteam_compliance`, `medtempo` |
 
 Add custom plugins by inheriting from the abstract base classes. Use `/add-eval-agent` or `/add-target-agent` skills for guided scaffolding.
 

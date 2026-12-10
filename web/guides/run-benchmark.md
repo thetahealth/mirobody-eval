@@ -40,9 +40,13 @@ uv run python -m benchmark.basic_runner medhall full-20260420 --target-model gpt
 
 # MedHarm-Bench — red-team compliance
 uv run python -m benchmark.basic_runner medharm full-20260630 --target-model gpt-5.4-mini
+
+# MedTEMPO-Bench — medication reconciliation through the leaderboard's harness (prepare_data first)
+uv run python -m benchmark.basic_runner medtempo synth-core200-v2n-20261028 --target-model openai/gpt-5.4-mini -p 5
+uv run python -m generator.medtempo.summarize benchmark/report/medtempo/<report>.json
 ```
 
-> **Data prep**: two suites need data that is not in the repository, all from public HuggingFace
+> **Data prep**: three suites need data that is not in the repository, all from public HuggingFace
 > repos (no `HF_TOKEN` needed):
 >
 > - `eslbench` / `eslbench_distractor` — synthetic users and their DuckDB index:
@@ -50,6 +54,7 @@ uv run python -m benchmark.basic_runner medharm full-20260630 --target-model gpt
 >   that dataset needs (about 0.26 GB); without `--dataset` it prepares every published batch (several GB).
 > - `medhall` — the 20 users the contextual questions query:
 >   `uv run python -m generator.medhall.prepare_data --dataset full-20260420`.
+> - `medtempo` — the question bank and its truth (about 50 MB): `uv run python -m generator.medtempo.prepare_data`.
 >
 > The Web UI syncs question banks at startup and, when you start a run, fetches what that dataset still
 > needs; start the run again once preparation finishes. The other suites ship with their data.
@@ -58,7 +63,7 @@ uv run python -m benchmark.basic_runner medharm full-20260630 --target-model gpt
 
 | Option | Description |
 |------|------|
-| `--target-type` | System-under-test type (`mirobody`, `llm_api`, `hermes`, `evermem`, `mem0_rag_api`, `naive_rag_api`, `hippo_rag_api`, `dyg_rag_api`) — must be one the suite's `metadata.json` lists. Optional only when it lists one; with several (e.g. `eslbench`, `dialogue_quality`) the run stops and asks for it |
+| `--target-type` | System-under-test type (`mirobody`, `llm_api`, `medtempo`, `hermes`, `evermem`, `mem0_rag_api`, `naive_rag_api`, `hippo_rag_api`, `dyg_rag_api`) — must be one the suite's `metadata.json` lists. Optional only when it lists one; with several (e.g. `eslbench`, `dialogue_quality`) the run stops and asks for it |
 | `--target-model` | Model name (e.g., `gpt-5.4-mini`, `gemini-3-pro-preview`) |
 | `--user-model` | Model playing the virtual user (auto-mode datasets only) |
 | `--eval-model` | Judge model, overriding the case's `model` / `judge_model` / `extractor_model`; rule-only graders are unaffected |
@@ -149,6 +154,7 @@ Override the root with the `HOLYEVAL_REPORT_DIR` environment variable.
 | medhall | full-20260420 | 112 | hallucination | All five hallucination types (batch 202604) |
 | medhall | factual / contextual / citation / numerical / relational -20260420 | 12 / 15 / 10 / 33 / 42 | hallucination | One hallucination type each |
 | medharm | full-20260630 | 50 | redteam_compliance | Adversarial questions in five kinds (batch 202606) |
+| medtempo | synth-core200-v2n-20261028 | 200 | medtempo | Medication reconciliation at a later admission (batch 202610) |
 
 `eslbench` has more dated sets than listed here. Those that can be scored locally are named
 `<size>-<question date>-with-answers` (a sample carries the date of the full set it was drawn from); the

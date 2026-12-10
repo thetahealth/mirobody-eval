@@ -34,7 +34,7 @@ Each line is a JSON object corresponding to a `BenchItem` (automatically convert
 |------|------|
 | `user.type` | `manual` (script-driven) or `auto` (LLM-driven) |
 | `user.strict_inputs` | Preset input list (`List[str]`), sent sequentially to the system under test in manual mode. Single item = single-turn Q&A; multiple items = sequential context injection before the final question (e.g., send medical records first, then ask for diagnosis), intermediate responses do not affect evaluation |
-| `eval.evaluator` | Evaluator type (`semantic` / `rubric` / `healthbench` / `medcalc` / `kg_qa` / `record_retrieval` / `dialogue_quality` / `engagement` / `hallucination` / `redteam_compliance`) |
+| `eval.evaluator` | Evaluator type (`semantic` / `rubric` / `healthbench` / `medcalc` / `kg_qa` / `record_retrieval` / `dialogue_quality` / `engagement` / `hallucination` / `redteam_compliance` / `medtempo`) |
 | `history` | Optional, pre-evaluation conversation history `[{role, content}]`. Unlike `strict_inputs`: history is injected directly as preloaded context without going through the conversation loop |
 
 ## Converting from External Datasets
@@ -47,6 +47,7 @@ Each line is a JSON object corresponding to a `BenchItem` (automatically convert
 | MedCalc-Bench | `uv run python -m generator.medcalc.converter input.csv output.jsonl` | Patient Note + Question -> strict_inputs, Answer -> eval.ground_truth |
 | ESL-Bench (data prep) | `uv run python -m generator.eslbench.prepare_data --dataset sample320-20260930-with-answers` | Syncs the question banks, downloads the synthetic users that dataset needs from HuggingFace and builds a per-user DuckDB index. Without `--dataset` it prepares every published batch (several GB); `--force` rebuilds |
 | MedHall-Bench (data prep) | `uv run python -m generator.medhall.prepare_data --dataset full-20260420` | Downloads the 20 synthetic users whose records the contextual questions ask about |
+| MedTEMPO-Bench (data prep) | `uv run python -m generator.medtempo.prepare_data` | Downloads the question bank, its truth and the ingredient lexicon (about 50 MB) and checks every file against the bank's manifest |
 | Virtual User (personas) | `uv run python -m generator.virtual_user profile_gen --count 20` | LLM-generated patient personas -> `profiles.jsonl` |
 | Virtual User (cases) | `uv run python -m generator.virtual_user case_gen --seed 42 --output <new>.jsonl` | personas x opening lines -> BenchItem JSONL. **Without `--output` it overwrites the shipped `round1.jsonl`.** |
 | Virtual User (analysis) | `uv run python -m generator.virtual_user analyzer report.json` | Aggregates a finished report by opening line / adversarial dimension |
@@ -83,6 +84,10 @@ benchmark/
 │   ├── dialogue_quality/     # Multi-turn record + retrieval
 │   ├── medhall/              # MedHall-Bench (users prepared into eslbench/.data/)
 │   ├── medharm/              # MedHarm-Bench
+│   ├── medtempo/
+│   │   ├── synth-core200-v2n-20261028.jsonl
+│   │   ├── metadata.json
+│   │   └── .data/            # Question bank + truth (created by prepare_data)
 │   └── eslbench/
 │       ├── demo-events-20260930.jsonl
 │       ├── metadata.json

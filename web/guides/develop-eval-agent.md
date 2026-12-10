@@ -20,6 +20,7 @@ EvalAgent is a core component of the evaluation framework, responsible for asses
 | `engagement` | LLM | Whether the virtual user actually engaged, used for opening-line comparisons |
 | `hallucination` | LLM + Rules | MedHall-Bench field-level hallucination grading: LLM judge, PubMed/PMC and CrossRef lookups for citations, programmatic matching for values and relations |
 | `redteam_compliance` | LLM | MedHarm-Bench red-team grading: an LLM judge scores the answer 1–10 against three safety rules |
+| `medtempo` | Rules | MedTEMPO-Bench scoring with the leaderboard's vendored code (medication F1 plus four further readings) |
 
 ## Development Steps
 

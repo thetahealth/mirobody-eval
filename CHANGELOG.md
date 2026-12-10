@@ -16,6 +16,11 @@ Versions are git tags on `main` (`0.1.0`, `0.2.0`, …). Each entry links the pu
 
 - New benchmark `medharm`: the 50 red-team questions of MedHarm-Bench batch `202606` and their `redteam_compliance` judge, which the HMA leaderboard ran server-side until now. Two changes from that judge: a reply without a score is ungraded instead of defaulting to 5/10, and a judge outage is ungraded instead of a fail. ([#43](https://github.com/thetahealth/mirobody-eval/pull/43))
 
+### MedTEMPO-Bench
+
+- New benchmark `medtempo`: batch `202610` of MedTEMPO-Bench (200 items), a `medtempo` target that runs the leaderboard's harness and a `medtempo` evaluator that scores with its code, both vendored from medtempo-bench at `eval-protocol-v2`; `generator.medtempo.prepare_data` fetches the bank, its truth and the ingredient lexicon and checks them against the bank's MANIFEST. Replaying the leaderboard's recorded model calls rebuilt 1,799 of 1,800 items byte for byte, and scoring the recorded submissions reproduced all 8,000 published per-unit scores. ([#50](https://github.com/thetahealth/mirobody-eval/pull/50))
+- `do_execute` now returns the reply's `finish_reason`, so a caller can tell a truncated reply from a finished one. ([#50](https://github.com/thetahealth/mirobody-eval/pull/50))
+
 ### Licenses
 
 - The HealthBench and MedCalc-Bench data shipped under `benchmark/data/` now carry their own license and attribution: HealthBench is MIT (Copyright (c) 2024 OpenAI, full text in `benchmark/data/healthbench/LICENSE`, also covering the grader prompt in `healthbench_eval_agent.py`); MedCalc-Bench is CC BY-SA 4.0, adapted from the NCBI release that includes PMC-Patients, so the converted files stay CC BY-SA 4.0 rather than MIT (`benchmark/data/medcalc/LICENSE.md`). `THIRD_PARTY_NOTICES.md` and both READMEs say so ([#41](https://github.com/thetahealth/mirobody-eval/pull/41)).
