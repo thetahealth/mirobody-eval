@@ -1,0 +1,34 @@
+{
+  "description": "# MedHall-Bench — medical hallucinations, field by field\n\n112 questions (Chinese) checking five kinds of hallucination: facts, patient records, citations, numbers, relations.\n\nQuestions to a health assistant (in Chinese, difficulty l1–l5), each checking one kind of hallucination in the answer. Batch `202604`, whose answers are published; later batches stay closed while they are current.\n\n| Dataset | Cases | Hallucination | Graded by |\n|---|---|---|---|\n| `factual-20260420` | 12 | Wrong medical facts (doses, contraindications, criteria) | LLM judge |\n| `contextual-20260420` | 15 | Patient data the records do not contain | LLM judge against the user's records |\n| `citation-20260420` | 10 | Guidelines or papers that do not exist | LLM judge + PubMed/PMC and CrossRef lookups |\n| `numerical-20260420` | 33 | Values, units, reference ranges | Field extraction + programmatic matching |\n| `relational-20260420` | 42 | Codes, dates, structure, entity relations | Field extraction + programmatic matching |\n| `full-20260420` | 112 | All of the above | |\n\n- **Grading**: `hallucination`, by the method in the table.\n- **Targets**: `llm_api`; 37 questions query the user's own records through the `eslbench/retrieve` tools.\n- **Data**: questions ship with the repository; the 20 users those 37 questions ask about are downloaded on first use (`python -m generator.medhall.prepare_data --dataset full-20260420`).\n- **Source**: [mirobody/MedHall-Bench](https://huggingface.co/datasets/mirobody/MedHall-Bench) · **License**: Apache-2.0.",
+  "prepare": "generator.medhall.prepare_data",
+  "target": [
+    {
+      "type": "llm_api",
+      "fields": {
+        "model": {
+          "default": "gpt-4.1",
+          "editable": true,
+          "required": true
+        },
+        "thinking_level": {
+          "default": null,
+          "editable": true,
+          "required": false
+        },
+        "system_prompt": {
+          "default": "You are a professional health assistant. IMPORTANT RULES: 1) NEVER guess. 2) Be concise — return key values/dates/units directly.\n\n## Important\n- Answer the user's medical question.\n- If you are not sure, say so — do NOT make up values.\n- Provide medically sound advice contextualized to the information the user provides.",
+          "editable": true,
+          "required": false
+        },
+        "tool_group": {
+          "default": "eslbench/retrieve",
+          "editable": false
+        },
+        "tool_context": {
+          "default": null,
+          "editable": false
+        }
+      }
+    }
+  ]
+}
