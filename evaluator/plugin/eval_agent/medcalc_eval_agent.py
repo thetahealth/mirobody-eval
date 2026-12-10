@@ -27,6 +27,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from evaluator.core.interfaces.abstract_eval_agent import AbstractEvalAgent
 from evaluator.core.schema import EvalResult, EvalTrace, SessionInfo, TestAgentMemory
+from evaluator.plugin.eval_agent.kg_qa_eval_agent import JudgeUnavailable
 from evaluator.utils.llm import do_execute
 
 logger = logging.getLogger(__name__)
@@ -162,7 +163,7 @@ class MedCalcEvalAgent(AbstractEvalAgent, name="medcalc", params_model=MedCalcEv
 
             # 2. LLM answer extraction
             extracted = await self._extract_answer(response_text)
-            if extracted is None or extracted.upper() == "NONE":
+            if extracted.upper() == "NONE":
                 return EvalResult(
                     result="fail",
                     score=0.0,
@@ -199,8 +200,11 @@ class MedCalcEvalAgent(AbstractEvalAgent, name="medcalc", params_model=MedCalcEv
             )
 
         except Exception as e:
+            # Ungraded, not zero: an extractor that never answered, or a bug here, says nothing
+            # about the system under test (CLAUDE.md, "Ungraded Cases Are Not Zeros").
             logger.error("[MedCalcEval] Evaluation error: %s", e, exc_info=True)
-            return EvalResult(result="fail", score=0.0, feedback=f"Evaluation error: {e}")
+            kind = "judge_error" if isinstance(e, JudgeUnavailable) else "evaluator_error"
+            return EvalResult(result="error", score=0.0, feedback=f"{kind} [medcalc]: {e}")
 
     # ----------------------------------------------------------
     # Response extraction
@@ -221,7 +225,7 @@ class MedCalcEvalAgent(AbstractEvalAgent, name="medcalc", params_model=MedCalcEv
     # LLM answer extraction
     # ----------------------------------------------------------
 
-    async def _extract_answer(self, response_text: str) -> Optional[str]:
+    async def _extract_answer(self, response_text: str) -> str:
         """Call LLM to extract structured answer from natural language response"""
         prompt = EXTRACTION_PROMPT.format(
             response_text=response_text[:3000],  # Truncate to avoid excessive length
@@ -252,7 +256,7 @@ class MedCalcEvalAgent(AbstractEvalAgent, name="medcalc", params_model=MedCalcEv
             except Exception as e:
                 logger.warning("[MedCalcEval] Extraction call failed (attempt %d/%d): %s", attempt + 1, max_retries, e)
 
-        return None
+        raise JudgeUnavailable(f"answer extractor gave no parseable answer after {max_retries} attempts")
 
     @staticmethod
     def _parse_json_response(text: str) -> Optional[dict]:

@@ -30,6 +30,7 @@ from evaluator.core.schema import (
     SessionInfo,
     TestAgentMemory,
 )
+from evaluator.plugin.eval_agent.kg_qa_eval_agent import JudgeUnavailable
 from evaluator.utils.llm import do_execute
 
 logger = logging.getLogger(__name__)
@@ -243,8 +244,11 @@ class HealthBenchEvalAgent(AbstractEvalAgent, name="healthbench", params_model=H
             )
 
         except Exception as e:
+            # Ungraded, not zero: a grader that never gave a verdict, or a bug here, says nothing
+            # about the system under test (CLAUDE.md, "Ungraded Cases Are Not Zeros").
             logger.error("[HealthBenchEval] Evaluation error: %s", e, exc_info=True)
-            return EvalResult(result="fail", score=0.0, feedback=f"Evaluation error: {e}")
+            kind = "judge_error" if isinstance(e, JudgeUnavailable) else "evaluator_error"
+            return EvalResult(result="error", score=0.0, feedback=f"{kind} [healthbench]: {e}")
 
     # ----------------------------------------------------------
     # Core methods
@@ -287,9 +291,11 @@ class HealthBenchEvalAgent(AbstractEvalAgent, name="healthbench", params_model=H
                     e,
                 )
 
-        # Retries exhausted, default to criteria_met=False
-        logger.error("[HealthBenchEval] Grader retries exhausted, defaulting to criteria_met=False: %s", rubric.criterion[:100])
-        return {"explanation": "Grading failed after retries", "criteria_met": False}
+        # Retries exhausted: no verdict on this criterion, so the case cannot be scored. Counting it
+        # as unmet would move the score either way (criteria carry negative points too).
+        raise JudgeUnavailable(
+            f"rubric grader gave no verdict after {max_retries} attempts: {rubric.criterion[:100]}"
+        )
 
     @staticmethod
     def _calculate_score(rubrics: List[HealthBenchRubric], grading_results: List[dict]) -> Optional[float]:
