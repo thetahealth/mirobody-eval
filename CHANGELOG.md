@@ -27,7 +27,6 @@ Versions are git tags on `main` (`0.1.0`, `0.2.0`, …). Each entry links the pu
 ### Web UI
 
 - The Agent Registry is in English: plugin descriptions, feature tags, config field descriptions and config examples of every evaluator, target and test agent. Judge prompts and the tool descriptions models see are unchanged, so scores stay comparable. ([#46](https://github.com/thetahealth/mirobody-eval/pull/46))
-
 - A benchmark card shows the description's opening paragraph only (descriptions now open with a short summary written to fit), instead of running on until it was clipped at three lines; the full description stays on the dataset page. "1 datasets" reads "1 dataset". ([#45](https://github.com/thetahealth/mirobody-eval/pull/45))
 - The Benchmarks page and the Run Eval dataset list show only datasets that can be scored; a line under each list says how many question-only banks (published for leaderboard submission) were left out. ([#45](https://github.com/thetahealth/mirobody-eval/pull/45))
 - In a reply's tool-call list, consecutive calls to the same tool are one row (`28–43  query_duckdb  ×16`) that opens to the calls. Every call is still listed with its own step number; the report data is unchanged ([#37](https://github.com/thetahealth/mirobody-eval/pull/37)).
