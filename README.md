@@ -364,6 +364,9 @@ mirobody-eval/
 | **Virtual User** | — | `round1` (15), `round2` (60) | Opening-line engagement |
 | **MedHall-Bench** | [mirobody/MedHall-Bench](https://huggingface.co/datasets/mirobody/MedHall-Bench) | `full-20260420` (112), and one dataset per type | Medical hallucinations: facts, patient records, citations, values, relations |
 
+The HealthBench data is MIT (OpenAI); the MedCalc-Bench data is CC BY-SA 4.0, not MIT. Sources
+and license texts: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ### ESLBench — Event-Driven Synthetic Longitudinal Benchmark
 
 ESLBench ([arXiv:2604.02834](https://arxiv.org/abs/2604.02834)) evaluates longitudinal health reasoning — the ability to align, aggregate, and attribute across multi-source patient trajectories combining device streams, clinical exams, and life events. Built on an event-driven synthesis framework where each user trajectory is modeled as a baseline health state plus discrete events with explicit temporal kernels (sigmoid onset, exponential decay), making ground truth programmatically computable.
