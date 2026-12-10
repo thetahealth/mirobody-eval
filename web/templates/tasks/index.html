@@ -40,7 +40,7 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
                                         </svg>
                                     </template>
-                                    <span class="ml-auto text-xs text-muted-foreground" x-text="b.datasets.length + ' datasets'"></span>
+                                    <span class="ml-auto text-xs text-muted-foreground" x-text="((n) => n + (n === 1 ? ' dataset' : ' datasets'))(b.datasets.filter(d => !d.unavailable_reason).length)"></span>
                                 </div>
                             </template>
                         </div>
@@ -57,17 +57,16 @@
                         </button>
                         <div x-show="open" x-transition.opacity class="sh-select-content w-max min-w-full">
                             <template x-for="d in datasets" :key="d.name">
-                                <div @click="if (!d.unavailable_reason) { form.dataset = d.name; onDatasetChange(); open = false }"
+                                <div @click="form.dataset = d.name; onDatasetChange(); open = false"
                                      class="sh-select-item whitespace-nowrap"
-                                     :class="[form.dataset === d.name && 'selected', d.unavailable_reason && 'opacity-50 cursor-not-allowed']"
-                                     :title="d.unavailable_reason || ''">
+                                     :class="form.dataset === d.name && 'selected'">
                                     <span x-text="d.name"></span>
-                                    <span class="ml-auto text-xs tabular-nums"
-                                          :class="d.unavailable_reason ? 'text-muted-foreground/70 italic' : 'text-muted-foreground'"
-                                          x-text="d.unavailable_reason || datasetHint(d)"></span>
+                                    <span class="ml-auto text-xs tabular-nums text-muted-foreground" x-text="datasetHint(d)"></span>
                                 </div>
                             </template>
                             <div x-show="datasets.length === 0" class="sh-select-item text-muted-foreground">Select a benchmark first</div>
+                            <div x-show="hiddenDatasets > 0" class="px-2 py-1.5 text-xs italic text-muted-foreground"
+                                 x-text="hiddenDatasets + ' question-only datasets not listed (no answers to score against; see Benchmarks)'"></div>
                         </div>
                     </div>
                 </div>
@@ -559,7 +558,7 @@ const _fullWidthPattern = /prompt|description|note|message|content/i;
 
 function taskManager() {
     return {
-        benchmarks: [], datasets: [], tasks: [], reports: [],
+        benchmarks: [], datasets: [], hiddenDatasets: 0, tasks: [], reports: [],
         reportFilterBench: '', reportFilterName: '', reportSearchQuery: '',
         form: {
             benchmark: '', dataset: '', scope: 'all', limit: null, max_concurrency: 3,
@@ -809,7 +808,7 @@ function taskManager() {
             if (params.get('benchmark')) {
                 this.form.benchmark = params.get('benchmark');
                 this.onBenchmarkChange();
-                if (params.get('dataset')) {
+                if (this.datasets.some(d => d.name === params.get('dataset'))) {
                     this.form.dataset = params.get('dataset');
                     await this.loadPreview();
                 }
@@ -839,7 +838,9 @@ function taskManager() {
             this.reportPage = 0;
             this.currentEvaluator = '';
             const b = this.benchmarks.find(x => x.name === this.form.benchmark);
-            this.datasets = b ? b.datasets : [];
+            // Datasets without answers (question-only banks) cannot be run; they stay on the Benchmarks page
+            this.datasets = b ? b.datasets.filter(d => !d.unavailable_reason) : [];
+            this.hiddenDatasets = b ? b.datasets.length - this.datasets.length : 0;
             this.prepareStatus = b?.prepare_status || null;
             this.prepareError = b?.prepare_error || null;
             this.targetSpecs = b?.target || [];  // TargetSpec list
