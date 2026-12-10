@@ -69,7 +69,7 @@ def test_without_a_fetched_bank_the_answer_says_so(tmp_path, monkeypatch):
     just must not be mistaken for a release."""
     monkeypatch.setenv("HOLYEVAL_USER_DATA_DIR", str(tmp_path))
 
-    _, prov = resolve_dataset("eslbench", "sample200-20260430")
+    _, prov = resolve_dataset("eslbench", "full-20260331-with-answers")
 
     assert prov == {"source": "vendored"}
 

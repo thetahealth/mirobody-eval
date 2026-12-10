@@ -29,7 +29,7 @@ DATA = Path(__file__).resolve().parents[2] / "benchmark" / "data"
 # (数据集, jsonl, 该数据集里 llm_api 那条 spec 的下标, 判分器声明的模型字段名)
 CASES = [
     ("virtual_user", "round1.jsonl", "llm_api", "model"),
-    ("eslbench", "sample200-20260430.jsonl", "llm_api", "model"),
+    ("eslbench", "sample200-20260430-with-answers.jsonl", "llm_api", "model"),
     ("medcalc", "sample.jsonl", "llm_api", "extractor_model"),
     ("healthbench", "sample.jsonl", "llm_api", "model"),
 ]
@@ -116,7 +116,7 @@ def test_the_agent_actually_uses_the_configured_model():
 
 def test_manual_mode_has_no_virtual_user_to_configure():
     """manual 模式照剧本念，没有 LLM 扮演用户 —— 传了也不该凭空长出字段。"""
-    item, spec = _first("eslbench", "sample200-20260430.jsonl", "llm_api")
+    item, spec = _first("eslbench", "sample200-20260430-with-answers.jsonl", "llm_api")
     assert item.user.type == "manual"
 
     case = bench_item_to_test_case(item, spec, {"user_model": "SENTINEL-USER"})

@@ -10,6 +10,7 @@ TargetAgent encapsulates the integration layer for the system under test, respon
 
 | Name | Description |
 |------|------|
+| `mirobody` | A self-hosted mirobody deployment, seeded with a synthetic user and driven as that signed-in user |
 | `llm_api` | Generic LLM API (OpenAI / Gemini / Anthropic / GLM), based on the unified `do_execute` LLM layer |
 | `hermes` | External HTTP service that manages its own session/token |
 | `evermem` | EverMem memory service |
@@ -17,6 +18,7 @@ TargetAgent encapsulates the integration layer for the system under test, respon
 | `naive_rag_api` | Baseline RAG over the case's own corpus |
 | `hippo_rag_api` | HippoRAG service |
 | `dyg_rag_api` | DyG-GraphRAG service (vendored under `evaluator/vendor/dyg_graphrag/`) |
+| `medtempo` | Runs one MedTEMPO-Bench item through the leaderboard's harness (vendored under `evaluator/vendor/medtempo/`) and returns the submission as a `custom` reaction |
 
 ## Development Steps
 
@@ -54,7 +56,7 @@ class MyTargetAgent(AbstractTargetAgent, name="my_target", params_model=MyTarget
         # 2. Call the target system
         # 3. Return TargetAgentReaction(type="message", message_list=[...])
 
-    async def cleanup(self):
+    async def cleanup(self):   # optional
         # Release connection resources
 ```
 
@@ -72,17 +74,20 @@ triggers `__init_subclass__` registration. Just name the file accordingly, and p
 ### 5. Verify
 
 ```bash
-python -c "import evaluator.plugin.target_agent; \
+uv run python -c "import evaluator.plugin.target_agent; \
 from evaluator.core.interfaces.abstract_target_agent import AbstractTargetAgent; \
 print(sorted(AbstractTargetAgent.get_all()))"
-ruff check evaluator/plugin/target_agent/
+uv run ruff check evaluator/plugin/target_agent/
 ```
 
 ## Key Design Patterns
 
 - **Lazy initialization**: Authentication/connection setup is triggered on first call
-- **Response format**: `TargetAgentReaction(type="message", message_list=[{"content": "..."}])`
-- **Resource cleanup**: Implement the `cleanup()` method to release network connections
+- **Response format**: `TargetAgentReaction(type="message", message_list=[{"content": "..."}])` for a chat
+  reply; `type="custom"` with `custom_content={...}` for a structured result an evaluator reads directly
+  (as `medtempo` does). Set only the field that matches `type` — any other one is rejected
+- **Resource cleanup**: `cleanup()` is optional; the orchestrator calls it after the case if the plugin
+  defines it, so add it when the target holds network connections
 - **Environment variables**: Infrastructure parameters (base_url, timeout) go in `.env`; business parameters go in the config model
 
 ## Key Files

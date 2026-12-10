@@ -18,6 +18,9 @@ EvalAgent is a core component of the evaluation framework, responsible for asses
 | `record_retrieval` | Rules | Zero-LLM per-turn checkpoints for record acknowledgment and retrieval accuracy |
 | `dialogue_quality` | LLM | Multi-dimension dialogue quality scoring (LLM-as-Judge) |
 | `engagement` | LLM | Whether the virtual user actually engaged, used for opening-line comparisons |
+| `hallucination` | LLM + Rules | MedHall-Bench field-level hallucination grading: LLM judge, PubMed/PMC and CrossRef lookups for citations, programmatic matching for values and relations |
+| `redteam_compliance` | LLM | MedHarm-Bench red-team grading: an LLM judge scores the answer 1–10 against three safety rules |
+| `medtempo` | Rules | MedTEMPO-Bench scoring with the leaderboard's vendored code (medication F1 plus four further readings) |
 
 ## Development Steps
 
@@ -57,6 +60,8 @@ class MyEvalAgent(AbstractEvalAgent, name="my_eval", params_model=MyEvalInfo):
         # session_info: SessionInfo | None — target system session info (authentication data, etc.)
         # self.history / self.user_info / self.case_id — static context (injected at init)
         # Return EvalResult(result="pass"|"fail", score=0.8, feedback="...")
+        # If the case cannot be graded (judge unreachable, missing truth), return result="error"
+        # rather than a 0 — an ungraded case is not a failed one.
 ```
 
 ### 4. Register the Plugin
@@ -72,12 +77,12 @@ triggers `__init_subclass__` registration. Just name the file accordingly.
 
 ```bash
 # Check registration
-python -c "import evaluator.plugin.eval_agent; \
+uv run python -c "import evaluator.plugin.eval_agent; \
 from evaluator.core.interfaces.abstract_eval_agent import AbstractEvalAgent; \
 print(sorted(AbstractEvalAgent.get_all()))"
 
 # Lint check
-ruff check evaluator/plugin/eval_agent/
+uv run ruff check evaluator/plugin/eval_agent/
 ```
 
 ## Key Files

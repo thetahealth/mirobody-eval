@@ -37,16 +37,18 @@ Supports two execution modes for integrating different types of systems under te
 - **Real system integration**: Talks to a live system under test over its HTTP API to verify real-world performance
 - **Simulated system integration**: Directly calls LLM APIs to simulate system behavior for quick validation of evaluation logic
 
-Eight targets ship: `mirobody` — a self-hosted deployment of the engine this
+Nine targets ship: `mirobody` — a self-hosted deployment of the engine this
 project evaluates, seeded with synthetic data and driven as a signed-in user —
-plus `llm_api` as a retrieval-only baseline and six external memory/RAG systems
-to compare against.
+plus `llm_api` (any LLM, optionally with retrieval tools), `medtempo` (runs a
+model through the MedTEMPO-Bench leaderboard harness), the `hermes` HTTP service
+and five memory/RAG systems to compare against.
 
 ### Benchmark Generator (generator/)
 
 **Capabilities**: Converts external evaluation datasets into mirobody-eval standard format
 
-- **Data conversion**: Supports mainstream AI evaluation datasets including HealthBench, MedCalc-Bench, ESL-Bench, and more
+- **Data conversion**: Converts external datasets such as HealthBench and MedCalc-Bench into BenchItem JSONL
+- **Data preparation**: Downloads what a benchmark needs beyond its question files (ESL-Bench and MedHall-Bench synthetic users, the MedTEMPO-Bench question bank) from HuggingFace
 - **Business abstraction**: Maps raw evaluation scenarios (prompt + rubrics) to the BenchItem standard format, supporting multi-turn conversation context (`history` field)
 - **Flexible configuration**: Supports custom evaluation criteria, conversation history, and virtual user configuration
 
@@ -57,7 +59,7 @@ to compare against.
 - **Batch scheduling**: Supports concurrent execution of thousands of test cases (configurable concurrency)
 - **Real-time monitoring**: Tracks execution status of each case (pending/in-dialogue/evaluating/completed/cancelled)
 - **Flexible control**: Supports task cancellation at any time and progress snapshot export
-- **Data organization**: Manages test data in directories organized by evaluation type (healthbench/medcalc/eslbench)
+- **Data organization**: Manages test data in one directory per benchmark (`benchmark/data/<benchmark>/`)
 
 ### Benchmark Wrapper (shared with generator/)
 
@@ -80,6 +82,8 @@ mirobody-eval/
 │   ├── healthbench/       # HealthBench data converter
 │   ├── medcalc/           # MedCalc-Bench data converter
 │   ├── eslbench/          # ESL-Bench data prep (HuggingFace download + DuckDB index)
+│   ├── medhall/           # MedHall-Bench data prep (its synthetic users)
+│   ├── medtempo/          # MedTEMPO-Bench data prep + leaderboard-style summary
 │   └── virtual_user/      # Virtual-user persona / case generation + report analysis
 │
 ├── benchmark/             # Batch scheduling center
@@ -95,7 +99,7 @@ mirobody-eval/
 
 ## Core Evaluation Capabilities
 
-mirobody-eval ships eight evaluators covering different evaluation scenarios:
+mirobody-eval ships eleven evaluators covering different evaluation scenarios:
 
 | Evaluator | Use Case | Evaluation Method |
 |--------|---------|---------|
@@ -107,6 +111,9 @@ mirobody-eval ships eight evaluators covering different evaluation scenarios:
 | **record_retrieval** | Record & retrieval accuracy | Zero-LLM per-turn checkpoints |
 | **dialogue_quality** | Multi-turn dialogue quality | LLM-as-Judge multi-dimension scoring |
 | **engagement** | Virtual-user engagement | LLM-as-Judge on whether the simulated user actually engaged |
+| **hallucination** | Medical hallucination (MedHall-Bench) | LLM judge, literature lookups or programmatic field matching, by hallucination type |
+| **redteam_compliance** | Red-team compliance (MedHarm-Bench) | LLM judge against three safety rules, 1–10 scaled to 0–1 |
+| **medtempo** | Medication reconciliation (MedTEMPO-Bench) | The leaderboard's own scoring code, no LLM judge |
 
 ## Execution Modes
 

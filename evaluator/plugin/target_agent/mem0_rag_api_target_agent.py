@@ -1,18 +1,18 @@
 """
-Mem0RagApiTargetAgent — mem0 记忆增强问答
+Mem0RagApiTargetAgent — mem0 memory-augmented QA
 
-注册名称: "mem0_rag_api"
+Registered name: "mem0_rag_api"
 
-实现流程:
-1. 加载用户数据文件 → 复用 user_data_chunker 智能切分（排除 events.json）
-2. 通过 mem0.add(chunk, user_id, infer=True) 批量写入记忆（LLM 自动提取关键事实）
-3. 查询时 mem0.search(query, user_id) 检索相关记忆
-4. 拼接 RAG prompt + few-shot 示例 → LLM 生成答案
+Flow:
+1. Load the user's data files and split them with user_data_chunker (events.json excluded)
+2. Write them into memory with mem0.add(chunk, user_id, infer=True) (an LLM extracts the key facts)
+3. At question time, retrieve with mem0.search(query, user_id)
+4. Build the RAG prompt with few-shot examples → the LLM answers
 
-配置与 HippoRAG 对齐:
-    model: gemini-3-flash-preview（生成模型）
-    embedding_model: text-embedding-3-large（向量编码，通过 mem0 config 传入）
-    top_k: 10（检索记忆条数）
+Settings match HippoRAG:
+    model: gemini-3-flash-preview (answer model)
+    embedding_model: text-embedding-3-large (passed through the mem0 config)
+    top_k: 10 (memories retrieved)
 """
 
 import asyncio
@@ -203,14 +203,14 @@ def _build_rag_input(query: str, memories: list[dict]) -> str:
 
 
 class Mem0RagApiTargetInfo(BaseModel):
-    """mem0 记忆增强被测目标配置"""
+    """mem0 memory-augmented target configuration"""
 
     model_config = ConfigDict(
         extra="forbid",
         json_schema_extra={
             "examples": [
                 {
-                    "_comment": "默认配置（embedding 与 HippoRAG 一致）",
+                    "_comment": "Default (same embedding as HippoRAG)",
                     "type": "mem0_rag_api",
                     "model": "gemini-3-flash-preview",
                     "data_group": "eslbench",
@@ -219,7 +219,7 @@ class Mem0RagApiTargetInfo(BaseModel):
             ],
         },
     )
-    type: Literal["mem0_rag_api"] = Field(description="目标类型")
+    type: Literal["mem0_rag_api"] = Field(description="Target type")
     model: Literal[
         "gpt-5.4",
         "gpt-5.2",
@@ -232,17 +232,17 @@ class Mem0RagApiTargetInfo(BaseModel):
         "anthropic/claude-sonnet-4.6",
         "minimax/minimax-m2.7",
         "z-ai/glm-5.1",
-    ] = Field(description="生成模型名称")
+    ] = Field(description="Answer model")
     embedding_model: str = Field(
         "text-embedding-3-large",
-        description="嵌入模型（与 HippoRAG 一致）",
+        description="Embedding model (same as HippoRAG)",
     )
-    data_group: str = Field(description="数据目录（benchmark 名称，如 'eslbench'）")
-    user_email: Optional[str] = Field(None, description="用户邮箱（映射到 .data/{user_dir}/）")
-    top_k: int = Field(10, description="检索记忆条数", ge=1, le=100)
-    max_chunk_chars: int = Field(15000, description="文档切分字符数", ge=1000, le=50000)
-    system_prompt: Optional[str] = Field(None, description="自定义系统提示词（默认使用 HippoRAG 同款）")
-    extraction_prompt: Optional[str] = Field(None, description="自定义 mem0 fact extraction 提示词（默认使用健康数据保留模式）")
+    data_group: str = Field(description="Data group: the benchmark whose user data is read, e.g. 'eslbench'")
+    user_email: Optional[str] = Field(None, description="User email (maps to .data/{user_dir}/)")
+    top_k: int = Field(10, description="Number of memories retrieved", ge=1, le=100)
+    max_chunk_chars: int = Field(15000, description="Characters per chunk", ge=1000, le=50000)
+    system_prompt: Optional[str] = Field(None, description="Custom system prompt (default: the same one HippoRAG uses)")
+    extraction_prompt: Optional[str] = Field(None, description="Custom mem0 fact-extraction prompt (default keeps health data verbatim)")
 
 
 # ============================================================
@@ -261,7 +261,7 @@ class Mem0RagApiTargetAgent(AbstractTargetAgent, name="mem0_rag_api", params_mod
             " 00-9-9zm3.75 11.625a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"
         ),
         "color": "#f59e0b",
-        "features": ["RAG", "记忆管理", "mem0"],
+        "features": ["RAG", "Memory store", "mem0"],
         "icon_url": "/static/images/agents/mem0.png",
     }
     _cost_meta = {

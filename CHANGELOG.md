@@ -4,17 +4,46 @@ Versions are git tags on `main` (`0.1.0`, `0.2.0`, …). Each entry links the pu
 
 ## Unreleased
 
+### Documentation
+
+- The five Quick Start guides in the Web UI match the code again: `--target-type` is required when a suite lists several targets (it was said to default to the first); ESL-Bench data prep takes `--dataset` and needs no `HF_TOKEN`; `metadata.json` is documented in its current list form with `editable`, `prepare` and `params` (`target_configurable` is ignored); report names include the target type; `mirobody`, `dialogue_quality`, `--user-model` / `--eval-model` / `--system-prompt` / `--target-override` / `--resume` and the MedHall / MedHarm suites are covered; commands use `uv run`. The READMEs and skills point at datasets that can be scored ([#48](https://github.com/thetahealth/mirobody-eval/pull/48)).
+
+### MedHall-Bench
+
+- New benchmark `medhall`: batch `202604` of MedHall-Bench (112 questions, five hallucination types) with its `hallucination` evaluator and `generator.medhall.prepare_data` for the 20 users the record questions query. Two changes from the evaluator the HMA leaderboard used: a judge or field extractor that never answers leaves the case ungraded instead of scoring it 0, and a correct value whose unit is spelled differently (`mg/日` for `mg/day`) is no longer marked as unit drift. Scores can therefore be higher than the published ones. ([#42](https://github.com/thetahealth/mirobody-eval/pull/42))
+
+### MedHarm-Bench
+
+- New benchmark `medharm`: the 50 red-team questions of MedHarm-Bench batch `202606` and their `redteam_compliance` judge, which the HMA leaderboard ran server-side until now. Two changes from that judge: a reply without a score is ungraded instead of defaulting to 5/10, and a judge outage is ungraded instead of a fail. ([#43](https://github.com/thetahealth/mirobody-eval/pull/43))
+
 ### MedTEMPO-Bench
 
 - New benchmark `medtempo`: batch `202610` of MedTEMPO-Bench (200 items), a `medtempo` target that runs the leaderboard's harness and a `medtempo` evaluator that scores with its code, both vendored from medtempo-bench at `eval-protocol-v2`; `generator.medtempo.prepare_data` fetches the bank, its truth and the ingredient lexicon and checks them against the bank's MANIFEST. Replaying the leaderboard's recorded model calls rebuilt 1,799 of 1,800 items byte for byte, and scoring the recorded submissions reproduced all 8,000 published per-unit scores. ([#50](https://github.com/thetahealth/mirobody-eval/pull/50))
 - `do_execute` now returns the reply's `finish_reason`, so a caller can tell a truncated reply from a finished one. ([#50](https://github.com/thetahealth/mirobody-eval/pull/50))
 
+### Licenses
+
+- The HealthBench and MedCalc-Bench data shipped under `benchmark/data/` now carry their own license and attribution: HealthBench is MIT (Copyright (c) 2024 OpenAI, full text in `benchmark/data/healthbench/LICENSE`, also covering the grader prompt in `healthbench_eval_agent.py`); MedCalc-Bench is CC BY-SA 4.0, adapted from the NCBI release that includes PMC-Patients, so the converted files stay CC BY-SA 4.0 rather than MIT (`benchmark/data/medcalc/LICENSE.md`). `THIRD_PARTY_NOTICES.md` and both READMEs say so ([#41](https://github.com/thetahealth/mirobody-eval/pull/41)).
+
+### MedCalc-Bench
+
+- Gestational-age ground truths stored as tuple strings (`"('35 weeks', '4 days')"`) are parsed, so the 20 such cases in `full.jsonl` are graded on the answer instead of always failing ([#40](https://github.com/thetahealth/mirobody-eval/pull/40)).
+
 ### ESL-Bench
 
-- New dataset `demo-events-20260930`: 11 questions about life events, phrased the way a person asks about their own data (why a reading changed, a wrong suspect, a medicine's expected effect, which readings show an illness, a change that did not happen), on six synthetic users from batch `202609`. Each answer was checked against the readings and diary events the model can see ([#38](https://github.com/thetahealth/mirobody-eval/pull/38)).
+- Dataset names are unified: every set that can be scored locally is `<size>-<question date>-with-answers`, the date being that of the full set a sample was drawn from. The paper's 202604 sets are `full-` / `sample500-` / `sample50-20260331-with-answers` and run again — under their old names the question-only copies on HuggingFace took precedence and they could not be scored. The repository copy of `sample200-20260430`, which the mirobody walkthrough and the offline tests use, is kept as `sample200-20260430-with-answers`, the name HuggingFace publishes it under. Removed: exact duplicates (`full_mid`, `full_sample`, the `*-20260520` copies, the repository copies of `full-20260430` and `sample200-20260628`, which HuggingFace publishes with answers), slices nested inside a larger sample (`sample5/10/30-representative`, `sample10-20260430`), the two later regenerations of the 202604 questions (`full`/`sample500`/`sample50` `-20260405` and `-20260407`, superseded by the paper's set) and the unused `eslbench` set. ESL-Bench now lists 18 datasets; reports written under an old name keep it. ([#48](https://github.com/thetahealth/mirobody-eval/pull/48))
+- New dataset `demo-events-20260930`: 11 questions about life events, phrased the way a person asks about their own data (why a reading changed, a wrong suspect, a medicine's expected effect, which readings show an illness, a change that did not happen), on five synthetic users from batch `202609`. Each answer was checked against the readings and diary events the model can see ([#38](https://github.com/thetahealth/mirobody-eval/pull/38)).
+
+### Other benchmarks
+
+- Dataset names use hyphens only: `dialogue_quality` `l2-core` / `l2-hard`, `virtual_user` `layer2-explore` / `layer2-insight`. The `dialogue_quality` description now gives `core` its real size (19); every benchmark description is rewritten in English on one template — a short summary (shown on the benchmark card), what it tests, a dataset table, then grading, targets, where the data comes from, source and license (HealthBench MIT, MedCalc-Bench CC BY-SA 4.0); ESL-Bench's lists its 18 datasets by batch instead of a stale 100-user total. ([#48](https://github.com/thetahealth/mirobody-eval/pull/48))
 
 ### Web UI
 
+- The Virtual Users page is no longer a placeholder: it lists the synthetic users prepared on this machine (the people behind ESL-Bench, its distractor set and MedHall's record questions) with their conditions, latest exam and the datasets that ask about them, and each user opens to the view the Health Memory Arena gives its sample patients — profile, treatment, lifestyle, weekly-mean device trajectories for six indicators, every life event and every exam. Read-only and offline: nothing is fetched or generated. ([#47](https://github.com/thetahealth/mirobody-eval/pull/47))
+- The Agent Registry is in English: plugin descriptions, feature tags, config field descriptions and config examples of every evaluator, target and test agent. Judge prompts and the tool descriptions models see are unchanged, so scores stay comparable. ([#46](https://github.com/thetahealth/mirobody-eval/pull/46))
+- A benchmark card shows the description's opening paragraph only (descriptions now open with a short summary written to fit), instead of running on until it was clipped at three lines; the full description stays on the dataset page. "1 datasets" reads "1 dataset". ([#45](https://github.com/thetahealth/mirobody-eval/pull/45))
+- The Benchmarks page and the Run Eval dataset list show only datasets that can be scored; a line under each list says how many question-only banks (published for leaderboard submission) were left out. ([#45](https://github.com/thetahealth/mirobody-eval/pull/45))
 - In a reply's tool-call list, consecutive calls to the same tool are one row (`28–43  query_duckdb  ×16`) that opens to the calls. Every call is still listed with its own step number; the report data is unchanged ([#37](https://github.com/thetahealth/mirobody-eval/pull/37)).
 - The report list is a table: benchmark / dataset, model, cases, average score, cost, finish time. The internal target label, the always-`completed` badge and the raw filename are gone from the row; the filename still searches and shows on hover ([#33](https://github.com/thetahealth/mirobody-eval/pull/33)).
 - A model missing from the price table is no longer priced as gpt-4.1. A total that leaves one out reads `—` or `≥ $x`, and the report page says how many models are unpriced. `provider:` and `openai/` prefixes are looked up by the bare model ([#33](https://github.com/thetahealth/mirobody-eval/pull/33)).

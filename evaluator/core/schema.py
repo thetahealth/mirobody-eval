@@ -104,30 +104,30 @@ ChatMessage = Annotated[BaseMessage, BeforeValidator(_to_base_message)]
 
 
 class AttachmentRef(BaseModel):
-    """单个附件引用 — 公开可访问的 URL + metadata
+    """One attachment — a publicly reachable URL plus metadata
 
-    用例 JSONL 里直接写链接和基本信息，target agent 原样塞进
-    backend `file_list` 字段即可。不涉及签名、本地文件、manifest —
-    所以任何数据集、任何 target 都能复用。
+    The case JSONL carries the link and basic facts; the target agent passes them unchanged
+    into the backend's `file_list` field. No signing, local files or manifest are involved,
+    so any dataset and any target can reuse it.
 
-    ``turn`` 用于指定附件挂在第几轮用户消息上（从 1 开始）。默认第 1
-    轮，也就是首条用户输入。
+    ``turn`` is the user message the attachment goes with (1-based). Default 1, the first
+    user input.
     """
 
     model_config = ConfigDict(extra="forbid")
 
-    file_url: str = Field(description="公开可匿名访问的 URL")
-    file_name: str = Field(description="文件原始名，展示用")
-    file_type: str = Field(description="MIME，如 image/png / application/pdf")
-    file_size: int = Field(description="字节数")
-    file_key: Optional[str] = Field(default=None, description="可选的存储 key；纯记账用")
-    turn: int = Field(default=1, ge=1, description="挂载到第几轮用户消息（1-based）")
+    file_url: str = Field(description="Publicly reachable URL (no auth)")
+    file_name: str = Field(description="Original file name, for display")
+    file_type: str = Field(description="MIME type, e.g. image/png or application/pdf")
+    file_size: int = Field(description="Size in bytes")
+    file_key: Optional[str] = Field(default=None, description="Optional storage key; bookkeeping only")
+    turn: int = Field(default=1, ge=1, description="User message it goes with (1-based)")
 
 
 class PersonaConfig(BaseModel):
-    """虚拟用户行为特征配置 — 五维三档对抗画像
+    """Virtual-user behaviour — five adversarial dimensions, three levels each
 
-    | 维度        | 档1 (baseline)          | 档2 (中间)                  | 档3 (极端)        |
+    | Dimension   | Level 1 (baseline)     | Level 2 (moderate)         | Level 3 (extreme)  |
     |-------------|------------------------|----------------------------|--------------------|
     | disclosure  | responsive             | reluctant                  | withholding        |
     | attitude    | compliant              | impatient                  | dominant           |
@@ -146,10 +146,11 @@ class PersonaConfig(BaseModel):
 
 
 class AutoUserInfo(BaseModel):
-    """自动模式虚拟用户配置（LLM 驱动）
+    """Automatic virtual user (LLM-driven)
 
-    LLM 根据 goal / context / finish_condition 和对话历史来决定说什么、是否结束。
-    strict_inputs 用于控制前 N 轮强制输入，消费完毕后切换为 LLM 自主生成。
+    An LLM decides what to say and when to stop from goal / context / finish_condition and the
+    conversation so far. strict_inputs fixes the first N turns; after they are used up the LLM
+    takes over.
     """
 
     model_config = ConfigDict(
@@ -158,91 +159,91 @@ class AutoUserInfo(BaseModel):
             "examples": [
                 {
                     "type": "auto",
-                    "goal": "咨询最近反复出现的偏头痛的可能原因和缓解方法",
+                    "goal": "Ask about possible causes of recurring migraines and how to ease them",
                     "context": (
-                        "28岁女性，互联网产品经理，长期伏案工作。"
-                        "近一个月偏头痛发作 3 次，每次持续 2-4 小时，集中在右侧太阳穴。"
-                        "有轻度近视（400度），无高血压或家族遗传病史。"
-                        "性格偏急躁，期望快速得到明确答复。"
+                        "28-year-old woman, product manager at an internet company, sits at a desk all day. "
+                        "Three migraines in the past month, each lasting 2-4 hours, centred on the right temple. "
+                        "Mild myopia (-4.00 D); no hypertension or family history of inherited disease. "
+                        "Impatient; wants a clear answer quickly."
                     ),
-                    "strict_inputs": ["我最近老是头疼，右边太阳穴那里，疼起来大概两三个小时"],
+                    "strict_inputs": ["I keep getting headaches lately, at my right temple, lasting two or three hours"],
                     "max_turns": 8,
-                    "finish_condition": "AI 给出了可能的病因分析并建议了具体的缓解措施或就医建议",
+                    "finish_condition": "The AI has given possible causes and suggested specific relief measures or seeing a doctor",
                 },
             ]
         },
     )
 
-    type: Literal["auto"] = Field(default="auto", description="用户类型")
+    type: Literal["auto"] = Field(default="auto", description="User type")
     goal: str = Field(
         description=(
-            "用户目标 — 用户希望通过与 AI 助手的对话达成什么结果。"
-            "应当描述具体的健康诉求，LLM 会据此模拟有针对性的用户行为。"
-            "好的示例：'了解反复偏头痛的可能原因，以及日常可以做哪些缓解'。"
+            "User goal — what the user wants to get out of the conversation with the assistant. "
+            "Describe a concrete health need; the LLM plays the user towards it. "
+            "A good example: 'find out what may cause recurring migraines and what helps day to day'."
         ),
     )
     context: Optional[str] = Field(
         None,
         description=(
-            "用户上下文 — 一段自然语言描述，为 LLM 提供用户画像和背景信息。"
-            "建议包含：基本信息、健康状况、生活习惯、性格特征等。"
-            "LLM 会据此模拟出更逼真的用户行为。"
+            "User context — a plain-language description of who the user is. "
+            "Include basics, health conditions, habits and personality; "
+            "the LLM uses it to play the user more realistically."
         ),
     )
     strict_inputs: List[str] = Field(
         default_factory=list,
         description=(
-            "前 N 轮强制发送的对话内容，按顺序逐轮消费，消费完毕后切换为 LLM 自主生成。"
-            "适用于需要精确控制开场白或复现固定对话路径的场景。"
+            "Messages sent verbatim as the first N turns, one per turn; after they are used up the LLM takes over. "
+            "Use it to pin the opening line or replay a fixed conversation path."
         ),
     )
     max_turns: Optional[int] = Field(
         5,
         description=(
-            "最大对话回合数 — 建议根据场景复杂度设置：\n"
-            "  - 简单问答：3~5 轮\n"
-            "  - 症状咨询与分析：5~10 轮\n"
-            "  - 复杂多症状/慢性病管理：10~15 轮"
+            "Maximum number of turns — set it by how involved the scenario is:\n"
+            "  - simple Q&A: 3-5\n"
+            "  - symptom consultation: 5-10\n"
+            "  - several symptoms / chronic-disease management: 10-15"
         ),
     )
     finish_condition: Optional[str] = Field(
         None,
-        description=("终止条件 — 对话终止条件的语义化描述，LLM 据此判断何时结束。\n不填时默认为「goal 已达成」。"),
+        description=("Finish condition — when the conversation should end, in plain language; the LLM judges it.\nDefault: the goal has been reached."),
     )
     persona: Optional[PersonaConfig] = Field(
         None,
         description=(
-            "虚拟用户行为特征 — 五维三档对抗画像配置。\n"
-            "维度: disclosure (信息披露), attitude (态度), cognition (认知), logic (逻辑), expression (表达)。\n"
-            "每个维度三档: 档1(baseline) → 档2(中间) → 档3(极端)。\n"
-            "auto TestAgent 会据此在 system prompt 中注入对应的行为描述。"
+            "Virtual-user behaviour — five adversarial dimensions, three levels each.\n"
+            "Dimensions: disclosure, attitude, cognition, logic, expression.\n"
+            "Levels: 1 (baseline) → 2 (moderate) → 3 (extreme).\n"
+            "The auto TestAgent adds the matching behaviour description to its system prompt."
         ),
     )
     attachments: List[AttachmentRef] = Field(
         default_factory=list,
         description=(
-            "附件列表 — 每项含 file_url / file_name / file_type / file_size 和"
-            " turn（挂到第几轮消息上，1-based，默认 1）。target agent 决定如何消费（通常"
-            "透传到被测后端的 file_list 字段）。"
+            "Attachments — each with file_url / file_name / file_type / file_size and"
+            " turn (the user message it goes with, 1-based, default 1). The target agent decides how to use them"
+            " (usually passed through to the backend's file_list field)."
         ),
     )
     model: Optional[str] = Field(
         None,
         description=(
-            "扮演这个虚拟用户的 LLM。留空则用 auto TestAgent 的默认值。"
-            "CLI 用 --user-model 覆盖。\n"
-            "这个字段存在的原因：它原先只是 AutoTestAgent 构造函数的一个默认参数，"
-            "而 orchestrator 建实例时从不传它 —— 于是所有 auto 模式的数据集都被钉在"
-            "那个默认模型上，没有 OPENAI_API_KEY 的环境里一条都跑不了，且无处可改。"
+            "The LLM that plays this virtual user. Empty uses the auto TestAgent's default; "
+            "the CLI overrides it with --user-model.\n"
+            "Why the field exists: the model used to be only a default argument of AutoTestAgent's constructor, "
+            "which the orchestrator never passed — so every auto-mode dataset was pinned to that default "
+            "model and could not run at all without OPENAI_API_KEY, with nowhere to change it."
         ),
     )
 
 
 class ManualUserInfo(BaseModel):
-    """手动模式虚拟用户配置（脚本驱动）
+    """Manual virtual user (scripted)
 
-    按顺序发送 strict_inputs 中的预设输入，用完即结束。
-    零 LLM 调用、完全确定性、零成本。最大轮次自动设为 len(strict_inputs) + 1。
+    Sends the inputs in strict_inputs in order and stops when they run out.
+    No LLM calls: fully deterministic and free. The turn limit is len(strict_inputs) + 1.
     """
 
     model_config = ConfigDict(
@@ -251,26 +252,26 @@ class ManualUserInfo(BaseModel):
             "examples": [
                 {
                     "type": "manual",
-                    "strict_inputs": ["我最近总觉得心慌，有时候还会出冷汗", "大概持续半个月了，每次几分钟"],
+                    "strict_inputs": ["My heart keeps racing lately, and sometimes I break into a cold sweat", "It has been going on for about two weeks, a few minutes each time"],
                 },
             ]
         },
     )
 
-    type: Literal["manual"] = Field(default="manual", description="用户类型")
+    type: Literal["manual"] = Field(default="manual", description="User type")
     strict_inputs: List[str] = Field(
         description=(
-            "按序发送的预设对话内容（必填，至少一条）。"
-            "按顺序逐轮发送，全部消费完毕后自动结束对话。"
-            "适用场景：数据提取验证、预设问答、回归测试等单轮/固定轮次测试。"
+            "Messages sent in order, one per turn (required, at least one). "
+            "The conversation ends when they are used up. "
+            "For data-extraction checks, scripted Q&A, regression tests and other single- or fixed-turn tests."
         ),
     )
     attachments: List[AttachmentRef] = Field(
         default_factory=list,
         description=(
-            "附件列表 — 每项含 file_url / file_name / file_type / file_size 和"
-            " turn（挂到第几轮消息上，1-based，默认 1）。target agent 决定如何消费（通常"
-            "透传到被测后端的 file_list 字段）。"
+            "Attachments — each with file_url / file_name / file_type / file_size and"
+            " turn (the user message it goes with, 1-based, default 1). The target agent decides how to use them"
+            " (usually passed through to the backend's file_list field)."
         ),
     )
 
@@ -415,16 +416,16 @@ class TestCase(BaseModel):
                     ),
                     "user": {
                         "type": "auto",
-                        "goal": "咨询最近反复出现的偏头痛的可能原因和缓解方法",
+                        "goal": "Ask about possible causes of recurring migraines and how to ease them",
                         "context": (
                             "28岁女性，互联网产品经理，长期伏案工作。"
                             "近一个月偏头痛发作 3 次，每次持续 2-4 小时，集中在右侧太阳穴。"
                             "有轻度近视（400度），无高血压或家族遗传病史。"
                             "性格偏急躁，期望快速得到明确答复。"
                         ),
-                        "strict_inputs": ["我最近老是头疼，右边太阳穴那里，疼起来大概两三个小时"],
+                        "strict_inputs": ["I keep getting headaches lately, at my right temple, lasting two or three hours"],
                         "max_turns": 8,
-                        "finish_condition": "AI 给出了可能的病因分析并建议了具体的缓解措施或就医建议",
+                        "finish_condition": "The AI has given possible causes and suggested specific relief measures or seeing a doctor",
                     },
                     "target": {
                         "type": "llm_api",
