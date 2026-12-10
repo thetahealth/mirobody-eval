@@ -6,6 +6,8 @@ Health Memory Arena leaderboard for batch `202610` was scored with. Changes, and
 - imports rewritten from `medtempo.` to `evaluator.vendor.medtempo.`;
 - `paths.py` rewritten to point at `configs/` here and `benchmark/data/medtempo/.data/`;
 - `configs/run.toml` and `configs/source_tier.toml` copied from the same tag.
+- `schema.py`: `_as_enum` uses a `TypeVar` instead of the PEP 695 `def _as_enum[E: Enum](...)`
+  syntax, which needs Python 3.12; this repository runs on 3.11. Same behaviour.
 
 Only the modules the leaderboard path needs are here: the run loop and evidence rendering
 (`harness/`), the `browse` memory (`baselines/browse.py`), the submission schema, and the

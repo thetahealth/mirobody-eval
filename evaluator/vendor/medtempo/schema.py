@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum, StrEnum
-from typing import Any
+from typing import Any, TypeVar
 
 
 class SchemaError(ValueError):
@@ -401,7 +401,11 @@ def _as_cites(raw: Any, where: str) -> tuple[str, ...]:
     return tuple(raw)
 
 
-def _as_enum[E: Enum](enum_cls: type[E], raw: Any, where: str) -> E:
+# mirobody-eval runs on Python 3.11: the PEP 695 form `def _as_enum[E: Enum](...)` is 3.12+.
+_E = TypeVar("_E", bound=Enum)
+
+
+def _as_enum(enum_cls: type[_E], raw: Any, where: str) -> _E:
     try:
         return enum_cls(raw)
     except ValueError:
