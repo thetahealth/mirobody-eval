@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+{% block title %}Virtual user - mirobody-eval{% endblock %}
+
+{% block content %}
+<div x-data="virtualUser()" x-init="init()">
+    <a href="/virtual-users" class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
+        All virtual users
+    </a>
+
+    <div x-show="loading" class="text-sm text-muted-foreground">Loading… (reading timeline.json)</div>
+    <div x-show="error" class="text-sm text-destructive" x-text="error"></div>
+
+    <template x-if="u">
+    <div>
+        <!-- Header -->
+        <div class="mb-6">
+            <div class="flex flex-wrap items-center gap-3">
+                <h1 class="text-2xl font-semibold tracking-tight" x-text="u.profile.occupation"></h1>
+                <span class="badge badge-secondary text-xs font-mono" x-text="u.email"></span>
+            </div>
+            <p class="text-sm text-muted-foreground mt-1"
+               x-text="u.profile.age + ' y · ' + u.profile.gender + (u.profile.location_type ? ' · ' + u.profile.location_type : '') + bodyLine"></p>
+            <p class="text-sm leading-relaxed mt-3 max-w-4xl" x-text="u.profile.summary"></p>
+        </div>
+
+        <!-- Stats -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
+            <template x-for="s in stats" :key="s.label">
+                <div class="rounded-lg border border-border bg-card p-3">
+                    <div class="text-[11px] text-muted-foreground" x-text="s.label"></div>
+                    <div class="text-lg font-semibold mt-0.5" x-text="s.value"></div>
+                </div>
+            </template>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+            <!-- Conditions -->
+            <div class="rounded-lg border border-border bg-card p-5 lg:col-span-2">
+                <h2 class="text-sm font-semibold mb-3">Conditions and treatment on record</h2>
+                <p x-show="!u.profile.conditions.length" class="text-sm text-muted-foreground">None recorded.</p>
+                <div class="space-y-3">
+                    <template x-for="c in u.profile.conditions" :key="c.diagnosis">
+                        <div>
+                            <div class="text-sm font-medium">
+                                <span x-text="c.diagnosis"></span>
+                                <span class="text-xs font-normal text-muted-foreground"
+                                      x-text="c.age_at_diagnosis != null ? ' · diagnosed at ' + c.age_at_diagnosis : ''"></span>
+                            </div>
+                            <p class="text-sm text-muted-foreground leading-relaxed mt-0.5" x-text="c.treatment_summary"></p>
+                        </div>
+                    </template>
+                </div>
+            </div>
+            <!-- Datasets -->
+            <div class="rounded-lg border border-border bg-card p-5">
+                <h2 class="text-sm font-semibold mb-3">Asked about in</h2>
+                <p x-show="!u.datasets.length" class="text-sm text-muted-foreground">No dataset that can be scored here.</p>
+                <div class="space-y-1.5">
+                    <template x-for="d in u.datasets" :key="d.benchmark + '/' + d.dataset">
+                        <a :href="'/benchmarks/' + d.benchmark + '/' + d.dataset" class="flex justify-between gap-3 text-sm hover:underline">
+                            <span class="break-all" x-text="d.benchmark + ' / ' + d.dataset"></span>
+                            <span class="text-muted-foreground whitespace-nowrap" x-text="d.cases + (d.cases === 1 ? ' case' : ' cases')"></span>
+                        </a>
+                    </template>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lifestyle -->
+        <div class="rounded-lg border border-border bg-card p-5 mb-6" x-show="Object.keys(u.profile.lifestyle || {}).length">
+            <h2 class="text-sm font-semibold mb-3">Lifestyle</h2>
+            <dl class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-3 text-sm">
+                <template x-for="[k, v] in Object.entries(u.profile.lifestyle || {})" :key="k">
+                    <div>
+                        <dt class="text-xs text-muted-foreground capitalize" x-text="k.replace(/_/g, ' ')"></dt>
+                        <dd class="leading-relaxed mt-0.5" x-text="Array.isArray(v) ? v.join(', ') : v"></dd>
+                    </div>
+                </template>
+            </dl>
+        </div>
+
+        <!-- Trajectories -->
+        <div class="rounded-lg border border-border bg-card p-5 mb-6">
+            <h2 class="text-sm font-semibold">Device trajectories · weekly means</h2>
+            <p class="text-xs text-muted-foreground mt-1 mb-4" x-text="selectionNote"></p>
+            <p x-show="!u.series.length" class="text-sm text-muted-foreground">No device readings.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <template x-for="s in u.series" :key="s.indicator">
+                    <div>
+                        <div class="flex items-baseline justify-between gap-2">
+                            <div class="text-sm font-medium truncate">
+                                <span x-text="s.indicator"></span>
+                                <span class="text-xs font-normal text-muted-foreground" x-text="s.unit ? '(' + s.unit + ')' : ''"></span>
+                            </div>
+                            <div class="text-sm tabular-nums" x-text="fmt(s.points[s.points.length - 1]?.v)"></div>
+                        </div>
+                        <svg viewBox="0 0 400 110" class="w-full h-28 mt-1" preserveAspectRatio="none">
+                            <line x1="0" x2="400" :y1="chart(s).yMax" :y2="chart(s).yMax" class="stroke-border" stroke-dasharray="3 3"/>
+                            <line x1="0" x2="400" :y1="chart(s).yMin" :y2="chart(s).yMin" class="stroke-border" stroke-dasharray="3 3"/>
+                            <path :d="chart(s).d" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" class="text-primary"/>
+                        </svg>
+                        <div class="flex justify-between text-[11px] text-muted-foreground tabular-nums">
+                            <span x-text="(s.points[0]?.t || '') + ' → ' + (s.points[s.points.length - 1]?.t || '')"></span>
+                            <span x-text="'min ' + fmt(chart(s).min) + ' · max ' + fmt(chart(s).max)"></span>
+                        </div>
+                        <div class="text-[11px] text-muted-foreground"
+                             x-text="s.value_points.toLocaleString() + ' readings over ' + s.raw_points.toLocaleString() + ' daily rows, ' + s.points.length + ' weekly means'"></div>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <!-- Events -->
+        <div class="rounded-lg border border-border bg-card p-5 mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <h2 class="text-sm font-semibold" x-text="'Life events · ' + u.event_count"></h2>
+                <div class="flex flex-wrap gap-1.5">
+                    <template x-for="t in ['all', ...eventTypes]" :key="t">
+                        <button type="button" @click="eventType = t"
+                                class="text-[11px] rounded-full border px-2 py-0.5"
+                                :class="eventType === t ? 'border-foreground bg-foreground text-background' : 'border-border text-muted-foreground'"
+                                x-text="t === 'all' ? 'All' : t.replace(/_/g, ' ') + ' · ' + u.events.filter(e => e.event_type === t).length"></button>
+                    </template>
+                </div>
+            </div>
+            <div class="max-h-[28rem] overflow-y-auto">
+                <table class="w-full text-sm">
+                    <thead class="text-left text-xs text-muted-foreground sticky top-0 bg-card">
+                        <tr><th class="py-1.5 pr-3 font-medium">Start</th><th class="py-1.5 pr-3 font-medium">Type</th><th class="py-1.5 pr-3 font-medium">Event</th><th class="py-1.5 pr-3 font-medium text-right">Days</th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-border/50">
+                        <template x-for="e in shownEvents" :key="e.event_id">
+                            <tr>
+                                <td class="py-1.5 pr-3 tabular-nums whitespace-nowrap" x-text="e.start_date"></td>
+                                <td class="py-1.5 pr-3 text-xs text-muted-foreground whitespace-nowrap" x-text="e.event_type.replace(/_/g, ' ')"></td>
+                                <td class="py-1.5 pr-3">
+                                    <span x-text="e.event_name"></span>
+                                    <span x-show="e.interrupted" class="text-xs text-muted-foreground" x-text="' · interrupted ' + (e.interruption_date || '')"></span>
+                                </td>
+                                <td class="py-1.5 pr-3 tabular-nums text-right" x-text="e.duration_days"></td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Exams -->
+        <div class="rounded-lg border border-border bg-card p-5 mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <h2 class="text-sm font-semibold" x-text="u.exams.exam_count + ' exams · ' + u.exams.abnormal_total + ' out-of-range items in total'"></h2>
+                <div class="flex items-center gap-2">
+                    <input type="text" x-model="examQuery" placeholder="Search indicators, ranges, notes…" class="sh-input !h-8 !text-xs w-64">
+                    <label class="flex items-center gap-1 text-xs text-muted-foreground"><input type="checkbox" x-model="onlyAbnormal"> Out of range only</label>
+                </div>
+            </div>
+            <div class="space-y-2">
+                <template x-for="(ex, i) in examsNewestFirst" :key="ex.exam_date + i">
+                    <details class="rounded-md border border-border/70" :open="i === 0">
+                        <summary class="cursor-pointer px-3 py-2 text-sm flex flex-wrap gap-x-3">
+                            <span class="font-medium tabular-nums" x-text="ex.exam_date"></span>
+                            <span class="text-muted-foreground" x-text="ex.exam_type"></span>
+                            <span class="text-muted-foreground" x-text="ex.indicator_count + ' indicators, ' + ex.abnormal_count + ' out of range'"></span>
+                        </summary>
+                        <div class="px-3 pb-3 overflow-x-auto">
+                            <table class="w-full text-xs">
+                                <thead class="text-left text-muted-foreground">
+                                    <tr><th class="py-1.5 pr-3 font-medium">Indicator</th><th class="py-1.5 pr-3 font-medium">Value</th><th class="py-1.5 pr-3 font-medium">Reference range</th><th class="py-1.5 pr-3 font-medium">Status</th><th class="py-1.5 pr-3 font-medium">Clinical note</th></tr>
+                                </thead>
+                                <tbody class="divide-y divide-border/50">
+                                    <template x-for="r in examRows(ex)" :key="r.name">
+                                        <tr :class="r.abnormal && 'bg-destructive/5'">
+                                            <td class="py-1.5 pr-3 font-medium" x-text="r.name"></td>
+                                            <td class="py-1.5 pr-3 tabular-nums whitespace-nowrap" x-text="(r.value ?? '—') + (r.unit ? ' ' + r.unit : '')"></td>
+                                            <td class="py-1.5 pr-3 whitespace-nowrap text-muted-foreground" x-text="r.reference_range"></td>
+                                            <td class="py-1.5 pr-3 whitespace-nowrap" :class="r.abnormal ? 'text-destructive font-medium' : 'text-muted-foreground'" x-text="r.status"></td>
+                                            <td class="py-1.5 pr-3 text-muted-foreground" x-text="r.clinical_significance"></td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+                </template>
+            </div>
+        </div>
+    </div>
+    </template>
+</div>
+
+<script>
+function virtualUser() {
+    const DAY = 86400000;
+    const day = iso => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
+    return {
+        u: null,
+        loading: true,
+        error: '',
+        eventType: 'all',
+        examQuery: '',
+        onlyAbnormal: false,
+        _charts: {},
+        async init() {
+            // The user comes from the address, not from the server-rendered template, so nothing in
+            // the URL is ever interpolated into a script.
+            const user = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '');
+            const res = await fetch('/api/virtual-users/' + encodeURIComponent(user));
+            this.loading = false;
+            if (!res.ok) { this.error = res.status === 404 ? 'No prepared user named ' + user + ' on this machine.' : 'Failed to load (' + res.status + ').'; return; }
+            this.u = await res.json();
+            document.title = this.u.profile.occupation + ' · ' + this.u.email + ' - mirobody-eval';
+        },
+        get bodyLine() {
+            const m = this.u.profile.measurements || {};
+            return m.height ? ' · ' + m.height + ' cm · ' + m.weight + ' kg · BMI ' + m.bmi : '';
+        },
+        get stats() {
+            const u = this.u;
+            return [
+                { label: 'Record span', value: u.span ? (u.span.days / 365).toFixed(1) + ' years' : '—' },
+                { label: 'Life events', value: u.event_count.toLocaleString() },
+                { label: 'Exams', value: u.exams.exam_count.toLocaleString() },
+                { label: 'Device readings', value: u.device_reading_count.toLocaleString() },
+                { label: 'Indicator kinds', value: u.device_indicator_kinds.toLocaleString() },
+            ];
+        },
+        get selectionNote() {
+            const sel = this.u.indicator_selection;
+            let s = sel.indicators.length + ' of ' + this.u.device_indicator_kinds + ' indicators charted: '
+                + sel.universal_count + ' tracked for nearly everyone';
+            if (sel.disease_conditions.length) s += ', then those for ' + sel.disease_conditions.join(', ');
+            if (sel.fallback) s += ', the rest by number of readings';
+            return s + (this.u.span ? '. Span ' + this.u.span.start + ' – ' + this.u.span.end + '.' : '.');
+        },
+        chart(s) {
+            if (this._charts[s.indicator]) return this._charts[s.indicator];
+            const W = 400, H = 110, P = 6, pts = s.points;
+            const vals = pts.map(p => p.v), min = Math.min(...vals), max = Math.max(...vals);
+            const t0 = day(pts[0].t), span = (day(pts[pts.length - 1].t) - t0) / DAY || 1;
+            const x = t => P + ((day(t) - t0) / DAY / span) * (W - 2 * P);
+            const y = v => max === min ? H / 2 : P + ((max - v) / (max - min)) * (H - 2 * P);
+            const d = pts.map((p, i) => (i ? 'L' : 'M') + x(p.t).toFixed(1) + ',' + y(p.v).toFixed(1)).join(' ');
+            return (this._charts[s.indicator] = { d, min, max, yMin: y(min), yMax: y(max) });
+        },
+        fmt(v) {
+            if (v == null) return '—';
+            return Math.abs(v) >= 100 ? Math.round(v).toLocaleString() : (+v.toFixed(2)).toString();
+        },
+        get eventTypes() { return [...new Set(this.u.events.map(e => e.event_type))]; },
+        get shownEvents() { return this.eventType === 'all' ? this.u.events : this.u.events.filter(e => e.event_type === this.eventType); },
+        get examsNewestFirst() { return [...this.u.exams.exams].reverse(); },
+        examRows(ex) {
+            const q = this.examQuery.trim().toLowerCase();
+            return ex.indicators.filter(r => (!this.onlyAbnormal || r.abnormal) && (!q ||
+                [r.name, r.reference_range, r.clinical_significance, String(r.value ?? '')].join(' ').toLowerCase().includes(q)));
+        },
+    };
+}
+</script>
+{% endblock %}
