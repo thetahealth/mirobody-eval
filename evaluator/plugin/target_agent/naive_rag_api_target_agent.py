@@ -1,16 +1,16 @@
 """
-NaiveRagApiTargetAgent — 朴素向量检索增强问答（纯 embedding + cosine top-k）
+NaiveRagApiTargetAgent — plain vector-retrieval QA (embedding + cosine top-k)
 
-注册名称: "naive_rag_api"
+Registered name: "naive_rag_api"
 
-作为 HippoRAG 的 baseline 对照组:
-1. 加载用户数据文件 (profile.json + timeline.json)
-2. 展平切分: profile→1chunk, event/exam→每条独立, device→按天聚合
-3. OpenAI embedding 构建向量索引（per-user 磁盘缓存）
-4. 查询时 cosine top-k 检索
-5. 通用 RAG prompt 调用 LLM 生成回答
+The baseline for HippoRAG:
+1. Load the user's data files (profile.json + timeline.json)
+2. Flatten and split: the profile is one chunk, each event/exam its own, device readings one chunk per day
+3. Build a vector index with OpenAI embeddings (cached on disk per user)
+4. Retrieve the cosine top-k at question time
+5. A generic RAG prompt → the LLM answers
 
-与 HippoRAG 的区别: 无 OpenIE、无知识图谱、无 PPR 图检索。
+Unlike HippoRAG: no OpenIE, no knowledge graph, no PPR graph retrieval.
 """
 
 import asyncio
@@ -277,14 +277,14 @@ def _build_rag_input(query: str, context_chunks: list[str]) -> str:
 
 
 class NaiveRagApiTargetInfo(BaseModel):
-    """NaiveRAG 被测目标配置 — 纯向量检索增强生成"""
+    """NaiveRAG target configuration — plain vector retrieval-augmented generation"""
 
     model_config = ConfigDict(
         extra="forbid",
         json_schema_extra={
             "examples": [
                 {
-                    "_comment": "默认配置",
+                    "_comment": "Default",
                     "type": "naive_rag_api",
                     "model": "gemini-3-flash-preview",
                     "data_group": "eslbench",
@@ -293,7 +293,7 @@ class NaiveRagApiTargetInfo(BaseModel):
             ],
         },
     )
-    type: Literal["naive_rag_api"] = Field(description="目标类型")
+    type: Literal["naive_rag_api"] = Field(description="Target type")
     model: Literal[
         "gpt-5.4",
         "gpt-5.2",
@@ -306,12 +306,12 @@ class NaiveRagApiTargetInfo(BaseModel):
         "anthropic/claude-sonnet-4.6",
         "minimax/minimax-m2.7",
         "z-ai/glm-5.1",
-    ] = Field(description="生成模型名称")
-    embedding_model: str = Field("text-embedding-3-large", description="嵌入模型")
-    data_group: str = Field(description="数据目录（benchmark 名称，如 'eslbench'）")
-    user_email: Optional[str] = Field(None, description="用户邮箱（映射到 .data/{user_dir}/）")
-    top_k: int = Field(10, description="检索 top-k 文档数量", ge=1, le=50)
-    system_prompt: Optional[str] = Field(None, description="自定义系统提示词")
+    ] = Field(description="Answer model")
+    embedding_model: str = Field("text-embedding-3-large", description="Embedding model")
+    data_group: str = Field(description="Data group: the benchmark whose user data is read, e.g. 'eslbench'")
+    user_email: Optional[str] = Field(None, description="User email (maps to .data/{user_dir}/)")
+    top_k: int = Field(10, description="Number of chunks retrieved (top-k)", ge=1, le=50)
+    system_prompt: Optional[str] = Field(None, description="Custom system prompt")
 
 
 class NaiveRagApiTargetAgent(AbstractTargetAgent, name="naive_rag_api", params_model=NaiveRagApiTargetInfo):
@@ -325,7 +325,7 @@ class NaiveRagApiTargetAgent(AbstractTargetAgent, name="naive_rag_api", params_m
             " 00-9-9z"
         ),
         "color": "#6366f1",
-        "features": ["RAG", "向量检索", "Baseline"],
+        "features": ["RAG", "Vector retrieval", "Baseline"],
     }
     _cost_meta = {
         "est_input_tokens": 6000,

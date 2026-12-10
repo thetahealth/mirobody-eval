@@ -1,15 +1,14 @@
 """
-DygRagApiTargetAgent — DyG-RAG 动态图检索增强问答
+DygRagApiTargetAgent — DyG-RAG dynamic event-graph retrieval QA
 
-注册名称: "dyg_rag_api"
+Registered name: "dyg_rag_api"
 
-基于 DyG-RAG (Dynamic Graph RAG) 论文的评测逻辑:
-1. 加载用户数据 → 转换为 event_docs 格式（[PROFILE] + [DATA] 时序健康记录）
-2. 通过 GraphRAG 引擎构建动态事件图 + 时序向量索引（首次自动构建，后续使用缓存）
-3. 查询阶段: 时间/实体解析 → 时间加权向量检索 → 事件图随机游走 → Time-CoT → LLM 回答
+Follows the DyG-RAG (Dynamic Graph RAG) paper:
+1. Load the user's data and turn it into event_docs ([PROFILE] + [DATA] time-ordered health records)
+2. Build a dynamic event graph and a temporal vector index with the GraphRAG engine (built on first use, cached after)
+3. Answer: time/entity parsing → time-weighted vector retrieval → random walk on the event graph → Time-CoT → LLM answer
 
-
-源自: DyG-RAG 上游实现 的 GraphRAG 引擎
+Source: the GraphRAG engine of the upstream DyG-RAG implementation
 """
 
 import asyncio
@@ -229,14 +228,14 @@ def _prepare_device_events(user_dir: Path) -> list[dict]:
 
 
 class DygRagApiTargetInfo(BaseModel):
-    """DyG-RAG 被测目标配置 — 动态图检索增强生成"""
+    """DyG-RAG target configuration — dynamic-graph retrieval-augmented generation"""
 
     model_config = ConfigDict(
         extra="forbid",
         json_schema_extra={
             "examples": [
                 {
-                    "_comment": "默认配置（使用 Gemini 进行事件提取和 QA）",
+                    "_comment": "Default (Gemini for event extraction and QA)",
                     "type": "dyg_rag_api",
                     "model": "gemini-3-pro-preview",
                     "data_group": "eslbench",
@@ -245,15 +244,15 @@ class DygRagApiTargetInfo(BaseModel):
             ],
         },
     )
-    type: Literal["dyg_rag_api"] = Field(description="目标类型")
+    type: Literal["dyg_rag_api"] = Field(description="Target type")
     model: str = Field(
         "gemini-3-pro-preview",
-        description="QA 生成模型（默认 gemini-3-pro-preview，用于最终答案生成）",
+        description="Model that writes the final answer (default gemini-3-pro-preview)",
     )
-    data_group: str = Field(description="数据目录（benchmark 名称，如 'eslbench'）")
-    user_email: Optional[str] = Field(None, description="用户邮箱（映射到 .data/{user_dir}/）")
-    top_k: int = Field(20, description="DyG-RAG 种子事件数量（用于图遍历的起始节点数）", ge=1, le=100)
-    enable_graph_traversal: bool = Field(True, description="是否启用图随机游走（关闭则仅用向量检索）")
+    data_group: str = Field(description="Data group: the benchmark whose user data is read, e.g. 'eslbench'")
+    user_email: Optional[str] = Field(None, description="User email (maps to .data/{user_dir}/)")
+    top_k: int = Field(20, description="Number of seed events (starting nodes of the graph walk)", ge=1, le=100)
+    enable_graph_traversal: bool = Field(True, description="Walk the event graph (off: vector retrieval only)")
 
 
 # ============================================================
@@ -283,7 +282,7 @@ class DygRagApiTargetAgent(
             " 0A9.015 9.015 0 003 12c0-1.605.42-3.113 1.157-4.418"
         ),
         "color": "#10b981",
-        "features": ["DyG-RAG", "动态事件图", "时序检索", "图遍历"],
+        "features": ["DyG-RAG", "Dynamic event graph", "Temporal retrieval", "Graph walk"],
     }
     _cost_meta = {
         "est_input_tokens": 8000,
