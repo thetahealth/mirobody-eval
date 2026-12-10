@@ -293,6 +293,12 @@ Launch with `uv run python -m web`, then visit http://localhost:8000.
 > submitting a result to the leaderboard, are the two steps whose tooling is
 > not open-sourced yet.** Open an issue if you want to get on the board and we
 > will prioritise accordingly.
+>
+> **MetAgentBench is not runnable here.** Each case is an interactive environment: the agent takes history,
+> examines and orders tests, every action has a cost, and the case moves through stages to follow-up. That
+> environment and its scorer live outside this repository, and the gold standards behind the published
+> [MetAgentBench](https://huggingface.co/datasets/mirobody/MetAgentBench) cases are withheld, so its scores are
+> computed and published on the [leaderboard](http://healthmemoryarena.ai/leaderboard) only.
 
 <table>
 <tr>

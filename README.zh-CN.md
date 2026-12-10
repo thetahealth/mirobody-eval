@@ -267,6 +267,8 @@ mirobody-eval 的设计目标是完全通过 [Claude Code](https://docs.anthropi
 [Health Memory Arena](http://healthmemoryarena.ai)（HMA）是由 mirobody-eval 驱动的公开评测平台。它托管着 ESL-Bench 排行榜，健康 AI agent 在结构化纵向推理任务上同台竞争。
 
 > **现状说明**：凡是答案已发布的批次，本仓库能让你复现榜单上的分数——数据集拉取、跑分、报告里带批次号和校验和，这条链是完整的。按滚动发布政策，**最新一期在下一期上线前不公开答案**，那一期的分数在此之前无法在本地判分。此外，**把你自己的题库发布到 HuggingFace、以及把成绩提交上榜，这两步的工具还没有开源化**。想接入的话先开一个 issue，我们按需推进。
+>
+> **MetAgentBench 不能在这里跑。** 它的每道题是一个交互环境：被测智能体要自己问诊、查体、开检查，每个动作都有代价，病程分阶段推进到随访。这套环境和它的评分代码不在本仓库里，公开的 [MetAgentBench](https://huggingface.co/datasets/mirobody/MetAgentBench) 题目也不带标准答案，所以它的分数只在[榜单](http://healthmemoryarena.ai/leaderboard)上计算和公布。
 
 <table>
 <tr>
