@@ -1,44 +1,47 @@
-"""MirobodyTargetAgent —— 被测系统是一个自部署的 mirobody 实例
+"""
+MirobodyTargetAgent — the system under test is a self-hosted mirobody deployment
 
-注册名称: "mirobody"
+Registered name: "mirobody"
 
-补的是 mirobody README 里那句话的另一半。它写着 "we don't say 'trust us', we ship
-the eval"，但本仓库原有的 target agent 里没有一个打 mirobody —— 有基模、有几个 RAG
-系统，唯独没有它自己。也就是说这套 eval 从没考过 mirobody：跑出来的分数证明的是
-ESL-Bench 这个基准好，不是 mirobody 好。
+This is the other half of a line in the mirobody README: "we don't say 'trust us', we ship the
+eval". Before it, none of this repository's targets was mirobody — there were base models and a
+few RAG systems, but not mirobody itself, so a score here said something about ESL-Bench, not
+about mirobody.
 
-实现流程:
-1. 拿 user_email 去 `health_app_user` 换数字 id
-2. 用部署自己的 `JWT_KEY` 给那个 id 签一张 access token
-3. `POST {base_url}/api/chat`，按 SSE 累积 `type=="reply"` 的分片
-4. 顺带记录 `queryTitle`（agent 调了哪些工具），写进 session_info 便于回看
+Flow:
+1. Look up the user's numeric id in `health_app_user` by user_email
+2. Sign an access token for that id with the deployment's own `JWT_KEY`
+3. `POST {base_url}/api/chat` and accumulate the SSE chunks with `type=="reply"`
+4. Record `queryTitle` (which tools the agent called) in session_info for review
 
-**为什么自己签票而不走登录**：mirobody 的登录只认 `EMAIL_PREDEFINE_CODES` 里的邮箱
-（没配 SMTP 时），而 seed 出来的合成用户（`user5086@demo`）不在那份名单里，**根本没有
-验证码可用**。所以签票不是抄近路，是唯一可行路径。要签票就得读部署的 JWT_KEY，也就
-必须能 import 目标部署的 mirobody —— 这跟 seed 的前提一致（见
-`generator/eslbench/seed_mirobody.py`）。
+**Why sign a token instead of logging in**: mirobody's login only accepts the emails in
+`EMAIL_PREDEFINE_CODES` (when no SMTP is configured), and a seeded synthetic user
+(`user5086@demo`) is not on that list — **there is no verification code to use**. Signing is
+the only way in, not a shortcut. It needs the deployment's JWT_KEY, so the deployment's mirobody
+must be importable — the same requirement seeding has (see `generator/eslbench/seed_mirobody.py`).
 
-前置条件:
-- `uv sync --extra mirobody --python 3.12`（引擎要 3.12+，本项目自身跑 3.11，
-  所以这个 extra 在 3.11 上什么都不装），且配置指向要评测的那个部署
-- 该部署的 HTTP 服务在跑（默认 http://localhost:18080）
-- 用户已 seed 过: `python -m generator.eslbench.seed_mirobody --users user5086@demo`
+Prerequisites:
+- `uv sync --extra mirobody --python 3.12` (the engine needs 3.12+; this project runs on 3.11,
+  where the extra installs nothing), with the configuration pointing at the deployment under test
+- The deployment's HTTP service is running (default http://localhost:18080)
+- The user has been seeded: `python -m generator.eslbench.seed_mirobody --users user5086@demo`
 
-基础设施参数从环境变量读，不走 config:
-- `MIROBODY_CONFIG`    被测部署的 `config.{ENV}.yaml` 绝对路径。不给就按当前工作
-                       目录找，而 runner 的工作目录是本仓库、不是那个部署 —— 那样
-                       会静默退回内置默认值，错误信息指向一个不存在的库名
-- `MIROBODY_BASE_URL`  被测部署地址（默认 http://localhost:18080）
-- `MIROBODY_TIMEOUT`   单轮超时秒数。不给就用框架统一口径 `AGENT_LLM_TIMEOUT`
-                       （默认 840）—— 一轮是一次 `/api/chat`，部署侧在里面跑完
-                       整个 agent 循环（重题实测 61 次 LLM 调用 / 567s），所以
-                       这个预算必须比单次调用的大，而不是更小
-- `MIROBODY_PROVIDER`  覆盖 agent 的 LLM provider。留空用部署自己的默认值 ——
-                       它按哪个 key 可用来选（OPENROUTER 走 claude-sonnet，
-                       DASHSCOPE 走 qwen），所以配好了 key 的部署通常不需要设这个。
-                       部署解不开自己那份密钥时（`CONFIG_ENCRYPTION_KEY` 缺失），
-                       它会把密文当 token 发出去，agent 报的是上游 401 而不是配置错
+Infrastructure parameters come from the environment, not the config:
+- `MIROBODY_CONFIG`    Absolute path to the deployment's `config.{ENV}.yaml`. Without it the
+                       engine searches the working directory — this repository, not the
+                       deployment — and silently falls back to built-in defaults; the error then
+                       names a database that does not exist
+- `MIROBODY_BASE_URL`  Deployment address (default http://localhost:18080)
+- `MIROBODY_TIMEOUT`   Seconds per turn. Unset, the framework-wide `AGENT_LLM_TIMEOUT` applies
+                       (default 840) — one turn is one `/api/chat`, inside which the deployment
+                       runs its whole agent loop (measured at 61 LLM calls / 567 s on a heavy
+                       question), so this budget must be larger than a single call's, not smaller
+- `MIROBODY_PROVIDER`  Override the agent's LLM provider. Empty uses the deployment's default,
+                       chosen by which key is available (OPENROUTER → claude-sonnet,
+                       DASHSCOPE → qwen), so a deployment with keys configured rarely needs it.
+                       When the deployment cannot decrypt its own keys (`CONFIG_ENCRYPTION_KEY`
+                       missing), it sends the ciphertext as the token and the agent reports an
+                       upstream 401 rather than a configuration error
 """
 
 import json
@@ -72,14 +75,14 @@ _SSE_PREFIX = "data:"
 
 
 class MirobodyTargetInfo(BaseModel):
-    """自部署 mirobody 被测目标配置"""
+    """Self-hosted mirobody target configuration"""
 
     model_config = ConfigDict(
         extra="forbid",
         json_schema_extra={
             "examples": [
                 {
-                    "_comment": "默认配置 — 打本地 mirobody 的 DeepAgent",
+                    "_comment": "Default — the DeepAgent of a local mirobody",
                     "type": "mirobody",
                     "agent": "Deep",
                     "user_email": "user5086@demo",
@@ -87,12 +90,12 @@ class MirobodyTargetInfo(BaseModel):
             ],
         },
     )
-    type: Literal["mirobody"] = Field(description="目标类型")
-    agent: Literal["Deep", "Mix", "Base"] = Field("Deep", description="mirobody agent 类型")
-    user_email: Optional[str] = Field(None, description="被问的用户邮箱（需已 seed 进该部署）")
-    provider: str = Field("", description="覆盖 agent 的 LLM provider，空则用部署默认")
-    language: str = Field("en", description="响应语言")
-    timezone: str = Field("UTC", description="时区")
+    type: Literal["mirobody"] = Field(description="Target type")
+    agent: Literal["Deep", "Mix", "Base"] = Field("Deep", description="mirobody agent type")
+    user_email: Optional[str] = Field(None, description="Email of the user being asked about (must be seeded into the deployment)")
+    provider: str = Field("", description="Override the agent's LLM provider; empty uses the deployment's default")
+    language: str = Field("en", description="Response language")
+    timezone: str = Field("UTC", description="Time zone")
 
 
 # ============================================================
@@ -111,7 +114,7 @@ class MirobodyTargetAgent(AbstractTargetAgent, name="mirobody", params_model=Mir
             " 100 7.5 3.75 3.75 0 000-7.5z"
         ),
         "color": "#0ea5e9",
-        "features": ["自部署", "mirobody", "SSE"],
+        "features": ["Self-hosted", "mirobody", "SSE"],
     }
     _cost_meta = {
         # 部署侧自己调模型，token 成本不经本进程。

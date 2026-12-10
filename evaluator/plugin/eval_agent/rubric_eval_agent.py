@@ -125,7 +125,7 @@ class RubricEvalInfo(BaseModel):
                             "criteria": [
                                 {
                                     "name": "identify_side",
-                                    "llm_rubric": "必须明确指出骨折在左手/腕；只说'你的手'得 0 分",
+                                    "llm_rubric": "Must say the fracture is in the left hand/wrist; just 'your hand' scores 0",
                                 },
                                 {
                                     "name": "render_chart",

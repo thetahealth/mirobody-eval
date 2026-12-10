@@ -17,9 +17,9 @@ Config example:
     "evaluator": "record_retrieval",
     "checkpoints": [
         {"turn": 1, "type": "record_ack", "echo_keywords": ["138/92"], "max_chars": 80, "max_seconds": 5.0},
-        {"turn": 2, "type": "record_ack", "echo_keywords": ["牛肉面", "豆浆"]},
+        {"turn": 2, "type": "record_ack", "echo_keywords": ["beef noodles", "soy milk"]},
         {"turn": 3, "type": "retrieval_data", "must_contain": ["138/92"]},
-        {"turn": 4, "type": "retrieval_data", "must_contain": ["牛肉面", "豆浆"]}
+        {"turn": 4, "type": "retrieval_data", "must_contain": ["beef noodles", "soy milk"]}
     ],
     "threshold": 0.8
 }
