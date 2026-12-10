@@ -73,7 +73,7 @@ uv run python -m benchmark.basic_runner medcalc sample --target-model gpt-5.4-mi
 uv run python -m benchmark.basic_runner virtual_user round1 --target-type llm_api --target-model gpt-5.4-mini --limit 3
 
 # ESLBench requires data preparation first (see Quick Start below)
-uv run python -m benchmark.basic_runner eslbench sample50-20260331 --target-type llm_api --target-model gpt-5.4-mini --limit 3
+uv run python -m benchmark.basic_runner eslbench sample320-20260930-with-answers --target-type llm_api --target-model gpt-5.4-mini --limit 3
 
 # Ready for a full run? Remove --limit to run the entire dataset
 ```
@@ -116,10 +116,10 @@ uv run python -m web                    # http://localhost:8000
 > to the requested models. This configures the evaluation process; a mirobody
 > deployment needs its own model and embedding configuration.
 >
-> **ESLBench data prep:** Run `uv run python -m generator.eslbench.prepare_data --dataset sample50-20260331`
+> **ESLBench data prep:** Run `uv run python -m generator.eslbench.prepare_data --dataset sample320-20260930-with-answers`
 > before evaluating that dataset. It syncs the manifest and every question bank, then
-> downloads only the users the dataset's questions point at (27 for this one, about
-> 0.5 GB) and builds their DuckDB files. Without `--dataset` it prepares every
+> downloads only the users the dataset's questions point at (20 for this one, about
+> 0.26 GB) and builds their DuckDB files. Without `--dataset` it prepares every
 > published batch, which takes several GB. The Web UI does this for you: at startup
 > it syncs the question banks, and when you start a run it fetches whatever that
 > dataset still needs; start the run again once preparation finishes. Other
@@ -157,7 +157,7 @@ Install the optional dependency before seeding (it requires Python 3.12+):
 uv sync --extra mirobody --python 3.12
 
 # 2. Prepare the users of the dataset you will run
-uv run python -m generator.eslbench.prepare_data --dataset sample200-20260430
+uv run python -m generator.eslbench.prepare_data --dataset sample200-20260430-with-answers
 
 # 3. Point to your deployment; replace both values with your actual settings
 export MIROBODY_CONFIG=/abs/path/to/your/mirobody/config.localdb.yaml
@@ -167,7 +167,7 @@ export MIROBODY_BASE_URL=http://localhost:18080
 uv run python -m generator.eslbench.seed_mirobody --users user5086@demo
 
 # 5. Smoke-test only that user's questions; --limit alone does not filter users
-uv run python -m benchmark.basic_runner eslbench sample200-20260430 \
+uv run python -m benchmark.basic_runner eslbench sample200-20260430-with-answers \
     --target-type mirobody \
     --ids user5086_AT_demo_Q001,user5086_AT_demo_Q087,user5086_AT_demo_Q067 -p 1
 ```
@@ -359,7 +359,7 @@ mirobody-eval/
 |---|---|---|---|
 | **HealthBench** | [OpenAI HealthBench](https://arxiv.org/abs/2505.07469) | `sample` (100), `full`, `hard`, `consensus` | Medical AI quality |
 | **MedCalc-Bench** | [MedCalc-Bench](https://arxiv.org/abs/2406.12036) | `sample`, `full` | Medical calculations |
-| **ESLBench** | [arXiv:2604.02834](https://arxiv.org/abs/2604.02834) | `sample50-20260331` (50), `sample500-20260331` (500), `full-20260331` (4500), `demo-events-20260930` (11) | Longitudinal health reasoning |
+| **ESLBench** | [arXiv:2604.02834](https://arxiv.org/abs/2604.02834) | `sample320-20260930-with-answers` (320), `full-20260430-with-answers` (3000), `demo-events-20260930` (11) — see the note on `-with-answers` below | Longitudinal health reasoning |
 | **ESLBench-Distractor** | — | `sample` (60), `distractor-behavioral-20260723` (120), `distractor-computable-20260723` (400) | Robustness to distractor context (shares ESLBench's prepared data) |
 | **Virtual User** | — | `round1` (15), `round2` (60) | Opening-line engagement |
 
@@ -393,25 +393,33 @@ Key findings: DB agents (48–58%) substantially outperform memory RAG (30–38%
 
 ```bash
 # First time: prepare the dataset's data (automatic via Web UI, manual for CLI)
-uv run python -m generator.eslbench.prepare_data --dataset sample50-20260331
+uv run python -m generator.eslbench.prepare_data --dataset sample320-20260930-with-answers
 
 # Quick test: start with 3 cases to verify setup
-uv run python -m benchmark.basic_runner eslbench sample50-20260331 --target-type llm_api --target-model gpt-5.4-mini --limit 3
+uv run python -m benchmark.basic_runner eslbench sample320-20260930-with-answers --target-type llm_api --target-model gpt-5.4-mini --limit 3
 
-# Sample datasets
-uv run python -m benchmark.basic_runner eslbench sample50-20260331 --target-type llm_api --target-model gpt-5.4-mini      # 50 cases
-uv run python -m benchmark.basic_runner eslbench sample500-20260331 --target-type llm_api --target-model gpt-5.4-mini -p 5 # 500 cases
+# Sample dataset (320 cases)
+uv run python -m benchmark.basic_runner eslbench sample320-20260930-with-answers --target-type llm_api --target-model gpt-5.4-mini -p 5
 
-# Full benchmark (4500 cases — significant API cost, review before running)
-uv run python -m benchmark.basic_runner eslbench full-20260331 --target-type llm_api --target-model gpt-5.4-mini -p 5
+# Larger set (3000 cases, 30 users — significant API cost, review before running)
+uv run python -m generator.eslbench.prepare_data --dataset full-20260430-with-answers
+uv run python -m benchmark.basic_runner eslbench full-20260430-with-answers --target-type llm_api --target-model gpt-5.4-mini -p 5
 ```
+
+**Only `-with-answers` sets can be scored locally.** Each monthly batch on HuggingFace ships its
+questions without answers (for leaderboard submission, graded on the leaderboard's side); once a
+batch is no longer current, a `-with-answers` copy of it follows. The Web UI greys out the
+question-only sets. The 202604 sets the paper reports on ship with this repository as
+`full-20260331-with-answers` (4500), `sample500-20260331-with-answers` and `sample50-20260331-with-answers`.
+Scorable datasets are all named `<size>-<question date>-with-answers`; the date is that of the full
+set a sample was drawn from.
 
 The LLM target is equipped with a tool group (`eslbench/retrieve`) that provides JSON file reading, DuckDB queries, and indicator lookup — the LLM must use these tools to find answers in the user's health data.
 
-**Everyday event questions (demo set).** `demo-events-20260930` holds 11 questions phrased the way a person asks about their own data: *"My snoring rate was higher in the weeks after late October 2025 than before. Why was that?"*, *"I suspect it was our anniversary dinner. Was that really what did it?"*, *"After I started prednisone on January 13, 2024, does my data show the effect the medicine is expected to have?"* They cover why a reading changed, a wrong suspect offered by the user, whether a medicine had its expected effect, which readings show an illness, and a change that did not happen. All six users are synthetic (batch `202609`), and each answer was checked against the readings and diary events the model can see:
+**Everyday event questions (demo set).** `demo-events-20260930` holds 11 questions phrased the way a person asks about their own data: *"My snoring rate was higher in the weeks after late October 2025 than before. Why was that?"*, *"I suspect it was our anniversary dinner. Was that really what did it?"*, *"After I started prednisone on January 13, 2024, does my data show the effect the medicine is expected to have?"* They cover why a reading changed, a wrong suspect offered by the user, whether a medicine had its expected effect, which readings show an illness, and a change that did not happen. All five users are synthetic (batch `202609`), and each answer was checked against the readings and diary events the model can see:
 
 ```bash
-uv run python -m generator.eslbench.prepare_data --dataset demo-events-20260930   # 6 users
+uv run python -m generator.eslbench.prepare_data --dataset demo-events-20260930   # 5 users
 uv run python -m benchmark.basic_runner eslbench demo-events-20260930 --target-type llm_api --target-model gpt-5.4-mini
 ```
 
