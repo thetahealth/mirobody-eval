@@ -6,7 +6,7 @@ Versions are git tags on `main` (`0.1.0`, `0.2.0`, …). Each entry links the pu
 
 ### Grading
 
-- A judge that never gives a verdict now leaves the case ungraded (`error`, left out of the average) in `semantic`, `healthbench`, `medcalc` and `rubric`, as `kg_qa`, `hallucination` and `redteam_compliance` already did. Before, a judge outage or an unparseable reply was recorded as `fail` 0.0 (`semantic`, `healthbench`, `medcalc`), a HealthBench criterion whose grader gave up counted as unmet (which can move the score either way, since some criteria carry negative points), a MedCalc answer the extractor could not read counted as wrong, and a `rubric` judge that gave up scored every criterion 0. A MedCalc response that contains no answer is still a fail. Affects HealthBench, MedCalc-Bench, `virtual_user` `layer2-*` and `dialogue_quality` `smoke2` ([#PR](https://github.com/thetahealth/mirobody-eval/pull/PR)).
+- A judge that never gives a verdict now leaves the case ungraded (`error`, left out of the average) in `semantic`, `healthbench`, `medcalc` and `rubric`, as `kg_qa`, `hallucination` and `redteam_compliance` already did. Before, a judge outage or an unparseable reply was recorded as `fail` 0.0 (`semantic`, `healthbench`, `medcalc`), a HealthBench criterion whose grader gave up counted as unmet (which can move the score either way, since some criteria carry negative points), a MedCalc answer the extractor could not read counted as wrong, and a `rubric` judge that gave up scored every criterion 0. A MedCalc response that contains no answer is still a fail. Affects HealthBench, MedCalc-Bench, `virtual_user` `layer2-*` and `dialogue_quality` `smoke2` ([#51](https://github.com/thetahealth/mirobody-eval/pull/51)).
 
 ### Documentation
 
