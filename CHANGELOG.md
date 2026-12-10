@@ -20,6 +20,10 @@ Versions are git tags on `main` (`0.1.0`, `0.2.0`, …). Each entry links the pu
 
 - The HealthBench and MedCalc-Bench data shipped under `benchmark/data/` now carry their own license and attribution: HealthBench is MIT (Copyright (c) 2024 OpenAI, full text in `benchmark/data/healthbench/LICENSE`, also covering the grader prompt in `healthbench_eval_agent.py`); MedCalc-Bench is CC BY-SA 4.0, adapted from the NCBI release that includes PMC-Patients, so the converted files stay CC BY-SA 4.0 rather than MIT (`benchmark/data/medcalc/LICENSE.md`). `THIRD_PARTY_NOTICES.md` and both READMEs say so ([#41](https://github.com/thetahealth/mirobody-eval/pull/41)).
 
+### MedCalc-Bench
+
+- Gestational-age ground truths stored as tuple strings (`"('35 weeks', '4 days')"`) are parsed, so the 20 such cases in `full.jsonl` are graded on the answer instead of always failing ([#40](https://github.com/thetahealth/mirobody-eval/pull/40)).
+
 ### ESL-Bench
 
 - Dataset names are unified: every set that can be scored locally is `<size>-<question date>-with-answers`, the date being that of the full set a sample was drawn from. The paper's 202604 sets are `full-` / `sample500-` / `sample50-20260331-with-answers` and run again — under their old names the question-only copies on HuggingFace took precedence and they could not be scored. The repository copy of `sample200-20260430`, which the mirobody walkthrough and the offline tests use, is kept as `sample200-20260430-with-answers`, the name HuggingFace publishes it under. Removed: exact duplicates (`full_mid`, `full_sample`, the `*-20260520` copies, the repository copies of `full-20260430` and `sample200-20260628`, which HuggingFace publishes with answers), slices nested inside a larger sample (`sample5/10/30-representative`, `sample10-20260430`), the two later regenerations of the 202604 questions (`full`/`sample500`/`sample50` `-20260405` and `-20260407`, superseded by the paper's set) and the unused `eslbench` set. ESL-Bench now lists 18 datasets; reports written under an old name keep it. ([#48](https://github.com/thetahealth/mirobody-eval/pull/48))
