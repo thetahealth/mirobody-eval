@@ -1,56 +1,48 @@
-<h1 align="center">
-  <br>
-  mirobody-eval
-  <br>
-</h1>
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/mirobody-icon-dark.svg">
+  <img src="docs/readme/mirobody-icon.svg" alt="Mirobody" width="72">
+</picture>
+
+# mirobody-eval
+
+**健康评测，一条命令跑一套。**
+
+对一个模型、一个 agent 或你自己部署的 Mirobody 跑健康评测，每道题都能展开，看被测系统的回答和裁判的理由；有标准答案的评测，期望答案就并排放在旁边。<br>
+[Mirobody](https://github.com/thetahealth/mirobody) 的评测部分：虚拟用户、被测系统和裁判各是一个插件。
+
+**[English](README.md)** · **中文**
+
+[![Release](https://badgen.net/github/tag/thetahealth/mirobody-eval?label=release&color=005CF5)](https://github.com/thetahealth/mirobody-eval/releases)
+[![License: MIT](https://badgen.net/badge/license/MIT/blue)](LICENSE)
+[![Python 3.11+](https://badgen.net/badge/python/3.11%2B/3775A9)](https://www.python.org/downloads/)
+[![GitHub stars](https://badgen.net/github/stars/thetahealth/mirobody-eval?icon=github&label=stars)](https://github.com/thetahealth/mirobody-eval/stargazers)
+[![arXiv](https://badgen.net/badge/arXiv/2604.02834/b31b1b)](https://arxiv.org/abs/2604.02834)
+[![HuggingFace](https://badgen.net/badge/HuggingFace/ESL-Bench/FFB000)](https://huggingface.co/datasets/mirobody/ESL-Bench)
+
+**[▶ 排行榜](https://healthmemoryarena.ai)** · **[快速开始](#快速开始)** · **[评测你的 Mirobody](#评测你自己的-mirobody-部署)** · **[基准](#基准)**
+
+</div>
 
 <p align="center">
-  <strong>九套健康评测，一条命令跑任意一套；虚拟用户、被测系统、判分器都是可换的插件。<br>七条 Claude Code 斜杠命令，从接入一篇论文引导到分析一份报告。</strong>
+  <img src="docs/readme/readme_case.png" alt="报告里的一道题：期望答案（不是，读数 4 月 25 日就开始升，正赶上花粉过敏）与模型回答并排，得分 0.97" width="880">
 </p>
+<p align="center"><em>用户怀疑是结婚纪念日那顿晚餐；读数早六天就开始升，正赶上花粉过敏。期望答案与模型回答并排，得分 0.97。（题面为英文）</em></p>
+
+收录了九套评测，从翻一个人多年健康数据答题（ESL-Bench），到医疗幻觉、红队诱导和跨次住院的用药核对。常用操作也有对应的 [Claude Code](https://docs.anthropic.com/en/docs/claude-code) 斜杠命令，从配环境到根据一篇论文接入新评测；不用它们，命令行和 Web UI 同样能完成。
+
+## 工作原理
 
 <p align="center">
-  <a href="https://github.com/thetahealth/mirobody-eval/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
-  <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.11+-3776AB.svg?logo=python&logoColor=white" alt="Python 3.11+"></a>
-  <a href="https://docs.anthropic.com/en/docs/claude-code"><img src="https://img.shields.io/badge/Claude_Code-native-cc785c.svg?logo=anthropic&logoColor=white" alt="Claude Code Native"></a>
-  <a href="https://arxiv.org/abs/2604.02834"><img src="https://img.shields.io/badge/arXiv-2604.02834-b31b1b.svg" alt="arXiv Paper"></a>
-  <a href="https://huggingface.co/datasets/mirobody/ESL-Bench"><img src="https://img.shields.io/badge/%F0%9F%A4%97_HuggingFace-ESL--Bench-FFD21E.svg" alt="HuggingFace Dataset"></a>
-  <a href="http://healthmemoryarena.ai"><img src="https://img.shields.io/badge/%F0%9F%8C%90_Live-Health_Memory_Arena-black.svg" alt="Live Demo"></a>
-  <a href="https://github.com/thetahealth/mirobody-eval/stargazers"><img src="https://img.shields.io/github/stars/thetahealth/mirobody-eval?style=social" alt="GitHub Stars"></a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/readme_workflow_dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/readme/readme_workflow.png">
+    <img src="docs/readme/readme_workflow.png" alt="mirobody-eval 的五步：题库（题目与期望答案）；虚拟用户（台词或大模型扮演）和被测系统对话；裁判用代码、LLM 裁判或文献检索判分；报告逐题可查" width="100%">
+  </picture>
 </p>
 
-<p align="center">
-  <strong><a href="README.md">English</a></strong> &middot; <strong>简体中文</strong>
-</p>
-
-<p align="center">
-  <a href="#快速开始">快速开始</a> &middot;
-  <a href="#评测你自己的-mirobody-部署">评测 mirobody</a> &middot;
-  <a href="#用-claude-code-做-ai-原生开发">Claude Code</a> &middot;
-  <a href="#web-ui">Web UI</a> &middot;
-  <a href="http://healthmemoryarena.ai">在线演示</a> &middot;
-  <a href="https://arxiv.org/abs/2604.02834">论文</a> &middot;
-  <a href="https://huggingface.co/datasets/mirobody/ESL-Bench">数据集</a> &middot;
-  <a href="#基准">基准</a> &middot;
-  <a href="#参与贡献">参与贡献</a>
-</p>
-
-<p align="center">
-  <a href="https://arxiv.org/abs/2604.02834">
-    <img src="docs/screenshots/eslbench_overview.png" alt="ESL-Bench: Event-Driven Longitudinal Health Agent Benchmark" width="80%">
-  </a>
-</p>
-
-<p align="center">
-  <em>ESL-Bench —— 面向健康 agent 的事件驱动合成纵向基准。
-  <br>100 个合成用户，10,000 道题，5 个维度，标准答案由程序算出。
-  <br>论文：<a href="https://arxiv.org/abs/2604.02834">arXiv:2604.02834</a></em>
-</p>
-
----
-
-mirobody-eval 是 [mirobody](https://github.com/thetahealth/mirobody)（开源健康数据引擎）的评测半边。它存在的意义是让 mirobody 的说法带上数字：把一个合成用户灌进你自己的部署，对它跑一遍基准，拿到一份带分数的报告。底层框架是通用的，所以同一条命令也能对任何你接进来的被测系统复现任何已发表的基准。放进一个基准数据集，跑一条命令，拿到评分报告。评测器、被测系统、虚拟用户都可以通过可插拔的 agent 架构自行扩展。
-
-从一开始就按 [Claude Code](https://docs.anthropic.com/en/docs/claude-code) 原生项目来设计——从初始化到把一篇论文里的新基准接进来，每个流程都是一条交互式斜杠命令。你用自然语言描述意图，剩下的交给 Claude Code。**用它或扩展它，你一行代码都不必写。**
+一个数据集是一份 JSONL 题目文件。每道题里，虚拟用户（写好的台词，或由大模型扮演、有目标有性格的用户）和被测系统对话，直到结束或聊满轮数；然后裁判对整段对话判分：答案能算出来的用代码判，算不出来的由 LLM 裁判按评分细则或成文规则判，引用题还会去检索文献。没能判分的题（超时、出错、裁判没给出结论）记为「未判成」，不计入平均分。命令行、Web UI 和脚本都走同一个入口 `do_single_test()`。
 
 ### 从论文到基准 —— `/add-benchmark`
 
@@ -85,7 +77,7 @@ uv run python -m benchmark.basic_runner eslbench sample320-20260930-with-answers
 | | |
 |---|---|
 | **论文 → 基准** | 粘一个论文链接，`/add-benchmark` 读论文、写转换器、生成数据集，最后拿论文公布的分数校验转换是否忠实 |
-| **一条命令复现** | 随附基准都走同一条 `basic_runner` 命令；报告带批次号和 sha256 校验和，分数能指回它来自哪一期发布 |
+| **一条命令复现** | 随附基准都走同一条 `basic_runner` 命令；从 HuggingFace 拉取的题库，报告会记下批次号和 sha256 校验和，分数能指回它来自哪一期发布 |
 | **判不成分就说判不成** | 超时、断连、判分器故障记 `error`，不算进平均分；未判成数和「已评分/总数」印在每份汇总里——假零分和虚高分都进不来 |
 | **可插拔架构** | 虚拟用户、被测系统、判分器各是一个插件类；文件落进插件目录即自动注册，框架核心不用改 |
 | **评测单位是会话** | TestAgent ↔ TargetAgent 多轮对话直到结束条件，判分器拿到完整轨迹，不只是单轮问答 |
@@ -194,9 +186,7 @@ uv run python -m generator.eslbench.labreport     --users user5086@demo -o sampl
 
 ## 用 Claude Code 做 AI 原生开发
 
-mirobody-eval 的设计目标是完全通过 [Claude Code](https://docs.anthropic.com/en/docs/claude-code) 操作。每个常见任务都有专门的斜杠命令。你用自然语言说意图；Claude Code 去读代码、生成文件、跑测试、校验结果。
-
-**你不用背 CLI 参数、不用读源码、不用写样板。** 敲斜杠命令，然后顺着对话走。
+常用操作都有一条 [Claude Code](https://docs.anthropic.com/en/docs/claude-code) 斜杠命令：用自然语言说要做什么，Claude Code 去读代码、写文件、跑测试、核对结果。这些事用命令行和 Web UI 同样能做。
 
 ### 斜杠命令一览
 
@@ -353,6 +343,12 @@ HealthBench 数据为 MIT 许可（OpenAI）；MedCalc-Bench 数据为 CC BY-SA 
 出处与许可全文见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ### ESLBench —— 事件驱动的合成纵向基准
+
+<p align="center">
+  <a href="https://arxiv.org/abs/2604.02834">
+    <img src="docs/screenshots/eslbench_overview.png" alt="ESL-Bench: Event-Driven Longitudinal Health Agent Benchmark" width="80%">
+  </a>
+</p>
 
 ESLBench（[arXiv:2604.02834](https://arxiv.org/abs/2604.02834)）评测纵向健康推理能力——在多来源患者轨迹（设备数据流、临床检查、生活事件）之间对齐、聚合与归因的能力。它建立在一个事件驱动的合成框架上：每个用户的轨迹被建模为一个基线健康状态，加上一系列带明确时间核（sigmoid 起效、指数衰减）的离散事件，因此标准答案可由程序算出。
 
@@ -629,6 +625,13 @@ mirobody 服务端的模型配置。
 | `MIROBODY_TIMEOUT` | 可选 | 单次对话请求的超时秒数；不配则用 `AGENT_LLM_TIMEOUT`，默认 840。一次请求可能包含多次模型和工具调用 |
 | `MIROBODY_PROVIDER` | 可选 | 选择 mirobody 服务端已配置的 provider；留空使用部署默认值 |
 
+## 局限
+
+- **跑评测要调用模型，费用自付。** 被测系统和大多数裁判都用你自己的 API key；Benchmarks 页会给出每个数据集的费用和耗时估算。建议先加 `--limit`。
+- **ESL-Bench 最新一期不能在本地判分。** 它的答案要等下一期发布后才公开，在那之前只能在排行榜上判分。
+- **LLM 裁判给的分取决于裁判模型。** HealthBench、MedHarm-Bench、Virtual User、Dialogue Quality 的 `smoke2` / `l2-*`，以及 ESL-Bench 和 MedHall-Bench 的部分题型用 LLM 裁判；只有 `--eval-model` 相同的两次运行才能直接比较。
+- **分数不等于临床验证。** 它说明一个系统在这些题上的表现，不说明它可以安全地用于诊疗。
+
 ## 路线图
 
 ### 进行中
@@ -672,6 +675,15 @@ CI 会运行单元测试、插件注册和数据集插件引用检查。Lint 和
 
 较大的改动请先开 issue 讨论。
 
+## 相关项目
+
+| 项目 | 是什么 |
+|---|---|
+| [mirobody](https://github.com/thetahealth/mirobody) | 本仓库评测的开源健康数据引擎：化验单、可穿戴设备和基因数据汇成一份记录，每个数字都能追到来源，自带 MCP 服务 |
+| [Health Agent Environment](https://github.com/thetahealth/Health-Agent-Environment)（HAEnv） | 先用代码定好标准答案、再生成病历的合成纵向病人；每道题要求做一个临床决定 |
+| [mirobody-gen](https://github.com/thetahealth/mirobody-gen) | 可重复生成的合成健康记录，渲染成人们实际会上传的单据，附逐行真值；ESL-Bench 的配套项目 |
+| [Health Memory Arena](https://healthmemoryarena.ai) | mirobody-eval 驱动的公开排行榜 |
+
 ## 引用
 
 如果你在研究中用到 ESL-Bench 或 mirobody-eval，请引用：
@@ -688,3 +700,5 @@ CI 会运行单元测试、插件注册和数据集插件引用检查。Lint 和
 ## 许可
 
 [MIT](LICENSE)。第三方组件及其许可证列在 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+<p align="center"><sub>仅供评测研究 · 不构成医疗建议</sub></p>
