@@ -6,7 +6,7 @@ Versions are git tags on `main` (`0.1.0`, `0.2.0`, …). Each entry links the pu
 
 ### Documentation
 
-- The HealthBench link in both READMEs and in the suite description shown on the Benchmarks page pointed at arXiv 2505.07469, an unrelated mathematics paper; it now points at the HealthBench paper, 2505.08775 ([#55](https://github.com/thetahealth/mirobody-eval/pull/55)).
+- The HealthBench link in both READMEs and in the suite description shown on the Benchmarks page pointed at arXiv 2505.07469, an unrelated mathematics paper; it now points at the HealthBench paper, 2505.08775 ([#55](https://github.com/thetahealth/mirobody-eval/pull/55), [#56](https://github.com/thetahealth/mirobody-eval/pull/56)).
 
 ## 0.3.0 — 2026-12-11
 
