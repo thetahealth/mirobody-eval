@@ -365,7 +365,7 @@ mirobody-eval/
 
 | Benchmark | Paper / Source | Datasets | What it evaluates |
 |---|---|---|---|
-| **HealthBench** | [OpenAI HealthBench](https://arxiv.org/abs/2505.07469) | `sample` (100), `hard` (1000), `consensus` (3671), `full` (5000) | Medical AI quality |
+| **HealthBench** | [OpenAI HealthBench](https://arxiv.org/abs/2505.08775) | `sample` (100), `hard` (1000), `consensus` (3671), `full` (5000) | Medical AI quality |
 | **MedCalc-Bench** | [MedCalc-Bench](https://arxiv.org/abs/2406.12036) | `sample` (50), `full` (1100) | Medical calculations |
 | **ESLBench** | [arXiv:2604.02834](https://arxiv.org/abs/2604.02834) | `sample320-20260930-with-answers` (320), `full-20260430-with-answers` (3000), `demo-events-20260930` (11) — see the note on `-with-answers` below | Longitudinal health reasoning |
 | **ESLBench-Distractor** | — | `sample60-20260723` (60), `distractor-behavioral-20260723` (120), `distractor-computable-20260723` (400) | Robustness to distractor context (shares ESLBench's prepared data) |
