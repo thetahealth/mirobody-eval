@@ -1,56 +1,48 @@
-<h1 align="center">
-  <br>
-  mirobody-eval
-  <br>
-</h1>
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/mirobody-icon-dark.svg">
+  <img src="docs/readme/mirobody-icon.svg" alt="Mirobody" width="72">
+</picture>
+
+# mirobody-eval
+
+**Health benchmarks, one command each.**
+
+Run health benchmarks against a model, an agent or your own Mirobody deployment, and open every case to the system's answer and the judge's reasoning, beside the expected answer where the benchmark has one.<br>
+The evaluation side of [Mirobody](https://github.com/thetahealth/mirobody): the virtual user, the system under test and the judge are each a plugin.
+
+**English** · **[中文](README.zh-CN.md)**
+
+[![Release](https://badgen.net/github/tag/thetahealth/mirobody-eval?label=release&color=005CF5)](https://github.com/thetahealth/mirobody-eval/releases)
+[![License: MIT](https://badgen.net/badge/license/MIT/blue)](LICENSE)
+[![Python 3.11+](https://badgen.net/badge/python/3.11%2B/3775A9)](https://www.python.org/downloads/)
+[![GitHub stars](https://badgen.net/github/stars/thetahealth/mirobody-eval?icon=github&label=stars)](https://github.com/thetahealth/mirobody-eval/stargazers)
+[![arXiv](https://badgen.net/badge/arXiv/2604.02834/b31b1b)](https://arxiv.org/abs/2604.02834)
+[![HuggingFace](https://badgen.net/badge/HuggingFace/ESL-Bench/FFB000)](https://huggingface.co/datasets/mirobody/ESL-Bench)
+
+**[▶ Leaderboard](https://healthmemoryarena.ai)** · **[Quick start](#quick-start)** · **[Evaluate your Mirobody](#evaluate-your-own-mirobody-deployment)** · **[Benchmarks](#benchmarks)**
+
+</div>
 
 <p align="center">
-  <strong>Nine health benchmarks, one command to run any of them. The virtual user, the target and the judge are all pluggable.<br>Seven Claude Code slash commands guide you from ingesting a paper to reading a report.</strong>
+  <img src="docs/readme/readme_case.png" alt="One case in the report: the expected answer (No, the anniversary dinner was not the main reason; the readings rose from 25 April with a pollen allergy) beside the model's answer, scored 0.97" width="880">
 </p>
+<p align="center"><em>A user blames the anniversary dinner; the readings rose six days earlier, with a pollen allergy. Expected answer beside the model's, scored 0.97.</em></p>
+
+Nine benchmarks are included, from questions over years of a person's health data (ESL-Bench) to hallucinations, red-team pressure and medication reconciliation across hospital stays. Common tasks also have [Claude Code](https://docs.anthropic.com/en/docs/claude-code) slash commands, from setting up to integrating a benchmark from a paper; the CLI and the Web UI work without them.
+
+## How it works
 
 <p align="center">
-  <a href="https://github.com/thetahealth/mirobody-eval/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
-  <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.11+-3776AB.svg?logo=python&logoColor=white" alt="Python 3.11+"></a>
-  <a href="https://docs.anthropic.com/en/docs/claude-code"><img src="https://img.shields.io/badge/Claude_Code-native-cc785c.svg?logo=anthropic&logoColor=white" alt="Claude Code Native"></a>
-  <a href="https://arxiv.org/abs/2604.02834"><img src="https://img.shields.io/badge/arXiv-2604.02834-b31b1b.svg" alt="arXiv Paper"></a>
-  <a href="https://huggingface.co/datasets/mirobody/ESL-Bench"><img src="https://img.shields.io/badge/%F0%9F%A4%97_HuggingFace-ESL--Bench-FFD21E.svg" alt="HuggingFace Dataset"></a>
-  <a href="http://healthmemoryarena.ai"><img src="https://img.shields.io/badge/%F0%9F%8C%90_Live-Health_Memory_Arena-black.svg" alt="Live Demo"></a>
-  <a href="https://github.com/thetahealth/mirobody-eval/stargazers"><img src="https://img.shields.io/github/stars/thetahealth/mirobody-eval?style=social" alt="GitHub Stars"></a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/readme_workflow_dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/readme/readme_workflow.png">
+    <img src="docs/readme/readme_workflow.png" alt="mirobody-eval in five steps: a dataset of questions and expected answers; a virtual user, scripted or played by an LLM, talks to the system under test; a judge grades the conversation with code, an LLM judge or a lookup; the report shows every case" width="100%">
+  </picture>
 </p>
 
-<p align="center">
-  <strong>English</strong> &middot; <strong><a href="README.zh-CN.md">简体中文</a></strong>
-</p>
-
-<p align="center">
-  <a href="#quick-start">Quick Start</a> &middot;
-  <a href="#evaluate-your-own-mirobody-deployment">Evaluate mirobody</a> &middot;
-  <a href="#ai-native-development-with-claude-code">Claude Code</a> &middot;
-  <a href="#web-ui">Web UI</a> &middot;
-  <a href="http://healthmemoryarena.ai">Live Demo</a> &middot;
-  <a href="https://arxiv.org/abs/2604.02834">Paper</a> &middot;
-  <a href="https://huggingface.co/datasets/mirobody/ESL-Bench">Dataset</a> &middot;
-  <a href="#benchmarks">Benchmarks</a> &middot;
-  <a href="#contributing">Contributing</a>
-</p>
-
-<p align="center">
-  <a href="https://arxiv.org/abs/2604.02834">
-    <img src="docs/screenshots/eslbench_overview.png" alt="ESL-Bench: Event-Driven Longitudinal Health Agent Benchmark" width="80%">
-  </a>
-</p>
-
-<p align="center">
-  <em>ESL-Bench — an event-driven synthetic longitudinal benchmark for health agents.
-  <br>100 synthetic users, 10,000 queries, 5 dimensions, programmatic ground truth.
-  <br>Read the paper: <a href="https://arxiv.org/abs/2604.02834">arXiv:2604.02834</a></em>
-</p>
-
----
-
-mirobody-eval is the evaluation half of [mirobody](https://github.com/thetahealth/mirobody) — the open-source health data engine. It exists so mirobody's claims come with numbers attached: seed a synthetic user into your own deployment, run a benchmark against it, get a scored report. The framework underneath is general, so the same one command reproduces any published benchmark against any target you plug in. Drop in a benchmark dataset, run one command, get a scored report. Extend it with custom evaluators, target systems, and virtual users via a pluggable agent architecture.
-
-Built from the ground up as a [Claude Code](https://docs.anthropic.com/en/docs/claude-code) native project — every workflow, from initial setup to integrating a new benchmark from a research paper, is an interactive slash command. You describe what you want in natural language, and Claude Code handles the rest. **You don't need to write a single line of code to use or extend this framework.**
+A dataset is a JSONL file of cases. For each case a virtual user (scripted turns, or an LLM playing a persona with a goal) talks to the system under test until it is done or runs out of turns. The judge then grades the whole conversation: with code where the answer can be computed, with an LLM judge against rubrics or written rules where it cannot, and with a literature lookup for citations. A case that could not be graded (a timeout, a crash, a judge that gave no verdict) is reported as ungraded and left out of the average. The CLI, the Web UI and scripts all go through the same entry point, `do_single_test()`.
 
 ### From paper to benchmark — `/add-benchmark`
 
@@ -85,7 +77,7 @@ uv run python -m benchmark.basic_runner eslbench sample320-20260930-with-answers
 | | |
 |---|---|
 | **Paper → benchmark** | Paste a paper link and `/add-benchmark` reads it, writes the converter, generates the datasets — then validates the conversion against the scores the paper published |
-| **One-command reproduction** | Every bundled benchmark runs through the same `basic_runner` command; reports carry the batch id and sha256 checksum a score came from |
+| **One-command reproduction** | Every bundled benchmark runs through the same `basic_runner` command; a report on a set fetched from HuggingFace records its batch id and sha256 checksum |
 | **Ungraded is not zero** | Timeouts, connection failures and judge outages are recorded as `error` and excluded from the average; every summary prints the ungraded count next to the graded denominator — no fake zeros, no inflated averages |
 | **Pluggable architecture** | The virtual user, the target and the judge are each one plugin class; a file dropped into the plugin directory registers itself, and the framework core stays untouched |
 | **Sessions, not single turns** | TestAgent ↔ TargetAgent converse until a stop condition; the judge sees the full trajectory, not one Q&A pair |
@@ -212,9 +204,7 @@ alongside its hits, which a panel where every row resolved would not.
 
 ## AI-Native Development with Claude Code
 
-mirobody-eval is designed to be operated entirely through [Claude Code](https://docs.anthropic.com/en/docs/claude-code). Every common task has a dedicated slash command. You describe your intent in natural language; Claude Code reads the code, generates files, runs tests, and validates the result.
-
-**You don't need to memorize CLI flags, read source code, or write boilerplate.** Just type the slash command and follow the conversation.
+Common tasks have a [Claude Code](https://docs.anthropic.com/en/docs/claude-code) slash command: describe what you want, and Claude Code reads the code, writes the files, runs the tests and checks the result. Everything they do can also be done with the CLI and the Web UI.
 
 ### Slash Command Reference
 
@@ -379,6 +369,12 @@ The HealthBench data is MIT (OpenAI); the MedCalc-Bench data is CC BY-SA 4.0, no
 and license texts: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ### ESLBench — Event-Driven Synthetic Longitudinal Benchmark
+
+<p align="center">
+  <a href="https://arxiv.org/abs/2604.02834">
+    <img src="docs/screenshots/eslbench_overview.png" alt="ESL-Bench: Event-Driven Longitudinal Health Agent Benchmark" width="80%">
+  </a>
+</p>
 
 ESLBench ([arXiv:2604.02834](https://arxiv.org/abs/2604.02834)) evaluates longitudinal health reasoning — the ability to align, aggregate, and attribute across multi-source patient trajectories combining device streams, clinical exams, and life events. Built on an event-driven synthesis framework where each user trajectory is modeled as a baseline health state plus discrete events with explicit temporal kernels (sigmoid onset, exponential decay), making ground truth programmatically computable.
 
@@ -664,6 +660,13 @@ runner or Web UI. If the deployment uses encrypted configuration, provide its
 | `MIROBODY_TIMEOUT` | Optional | Per-chat-request timeout in seconds; unset uses `AGENT_LLM_TIMEOUT` (default 840). A request may contain many model and tool calls |
 | `MIROBODY_PROVIDER` | Optional | Select a provider configured on the mirobody server; empty uses the deployment's default |
 
+## Limitations
+
+- **Running a benchmark calls models you pay for.** The target and most judges use your own API key; the Benchmarks page estimates cost and time per dataset. Start with `--limit`.
+- **The newest ESL-Bench batch cannot be graded locally.** Its answers stay unpublished until the next batch ships; until then only the leaderboard grades it.
+- **LLM-judged scores depend on the judge.** HealthBench, MedHarm-Bench, Virtual User, Dialogue Quality's `smoke2` / `l2-*` sets and parts of ESL-Bench and MedHall-Bench use an LLM judge; compare runs only under the same `--eval-model`.
+- **A score is not a clinical validation.** It says how a system did on these questions, not that it is safe to use for care.
+
 ## Roadmap
 
 ### In Progress
@@ -708,6 +711,15 @@ Contributions are welcome! The easiest way to contribute is through Claude Code 
 
 Please open an issue first to discuss significant changes.
 
+## Related projects
+
+| Project | What it is |
+|---|---|
+| [mirobody](https://github.com/thetahealth/mirobody) | The open-source health data engine this repository evaluates: lab reports, wearables and genetics in one record, every number traced to its source, with an MCP server |
+| [Health Agent Environment](https://github.com/thetahealth/Health-Agent-Environment) (HAEnv) | Synthetic longitudinal patients whose gold is derived in code before the records are written; each item asks for one clinical decision |
+| [mirobody-gen](https://github.com/thetahealth/mirobody-gen) | Regenerable synthetic health records rendered as the documents people upload, with row-level ground truth; companion to ESL-Bench |
+| [Health Memory Arena](https://healthmemoryarena.ai) | The public leaderboard mirobody-eval runs |
+
 ## Citation
 
 If you use ESL-Bench or mirobody-eval in your research, please cite:
@@ -725,3 +737,5 @@ If you use ESL-Bench or mirobody-eval in your research, please cite:
 
 [MIT](LICENSE). Third-party components and their licenses are listed in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+<p align="center"><sub>Evaluation use only · not medical advice</sub></p>
