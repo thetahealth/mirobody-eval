@@ -339,7 +339,7 @@ mirobody-eval/
 
 | 基准 | 论文 / 来源 | 数据集 | 评什么 |
 |---|---|---|---|
-| **HealthBench** | [OpenAI HealthBench](https://arxiv.org/abs/2505.07469) | `sample`（100）、`hard`（1000）、`consensus`（3671）、`full`（5000） | 医疗 AI 质量 |
+| **HealthBench** | [OpenAI HealthBench](https://arxiv.org/abs/2505.08775) | `sample`（100）、`hard`（1000）、`consensus`（3671）、`full`（5000） | 医疗 AI 质量 |
 | **MedCalc-Bench** | [MedCalc-Bench](https://arxiv.org/abs/2406.12036) | `sample`（50）、`full`（1100） | 医学计算 |
 | **ESLBench** | [arXiv:2604.02834](https://arxiv.org/abs/2604.02834) | `sample320-20260930-with-answers`（320）、`full-20260430-with-answers`（3000）、`demo-events-20260930`（11）—— 见下文关于 `-with-answers` 的说明 | 纵向健康推理 |
 | **ESLBench-Distractor** | —— | `sample60-20260723`（60）、`distractor-behavioral-20260723`（120）、`distractor-computable-20260723`（400） | 对干扰上下文的稳健性（复用 ESLBench 已准备好的数据） |
