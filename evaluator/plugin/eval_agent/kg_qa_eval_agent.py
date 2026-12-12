@@ -1040,14 +1040,18 @@ class KgQaEvalAgent(AbstractEvalAgent, name="kg_qa", params_model=KgQaEvalInfo):
     # ----------------------------------------------------------
 
     def _eval_boolean(self, response_text: str) -> tuple[float, str]:
-        expected = str(self.config.expected_value).strip().lower()
+        raw_expected = self.config.expected_value
 
         # Prefer extracting from ANSWER: line to reduce body text interference
         answer_line = _extract_answer_line(response_text)
         eval_text = answer_line if answer_line is not None else response_text
         text_lower = eval_text.lower()
 
-        expected_bool = expected in ("true", "yes", "是", "对", "正确", "有", "存在")
+        if isinstance(raw_expected, (bool, int, float)):
+            expected_bool = bool(raw_expected)
+        else:
+            expected = str(raw_expected).strip().lower()
+            expected_bool = expected in ("true", "yes", "1", "1.0", "是", "对", "正确", "有", "存在")
 
         # Positive/negative signal words (_word_boundary_match auto-selects strategy: short English uses word boundary, Chinese uses substring)
         pos_patterns = ["yes", "true", "correct", "是的", "对的", "正确", "确实", "有的", "存在"]
