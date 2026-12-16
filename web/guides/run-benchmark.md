@@ -163,7 +163,7 @@ Override the root with the `HOLYEVAL_REPORT_DIR` environment variable.
 | medhall | factual / contextual / citation / numerical / relational -20260420 | 12 / 15 / 10 / 33 / 42 | hallucination | One hallucination type each |
 | medharm | full-20260630 | 50 | redteam_compliance | Adversarial questions in five kinds (batch 202606) |
 | medtempo | synth-core200-v2n-20261028 | 200 | medtempo | Medication reconciliation at a later admission (batch 202610) |
-| phia | objective-verified-20240302 | 2897 | exact_answer | PHIA objective questions whose published answer the released data reproduces |
+| phia | objective-verified-20240302 | 2730 | exact_answer | PHIA objective questions whose published answer the released data reproduces and matches what the question asks |
 | phia | sample200-20240302 | 200 | exact_answer | 50 of those per synthetic user |
 | wearableqa | full-20260903 | 4084 | exact_answer | Ten-option questions over 200 real users' wearable records (long prompts) |
 | wearableqa | sample160-20260903 | 160 | exact_answer | 10 of each of the 16 question types |

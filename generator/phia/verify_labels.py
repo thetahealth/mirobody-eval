@@ -16,6 +16,14 @@ date of the whole record (what the prompt tells the model). Two adaptations make
 on the released files: filtered frames keep their `ChiaDataFrame` class, and the `datetime` column
 the code refers to is restored next to the index.
 
+The code is run for what each question asks, which it does not always compute:
+
+- "on days when ..." passes the qualifying days to `during`, which keeps every day from the first
+  of them to the last, the days that do not qualify included. It is run here keeping only the
+  qualifying days, so a label computed over the whole span no longer matches and is dropped.
+- "When was my furthest run?" is labelled with the distance, not the date. A reply that names the
+  date cannot match, so every question that asks "when" is dropped.
+
 This executes the downloaded reference code (`eval` of the `code` column). It is a maintenance
 step, not part of a run; the bank itself is built from `verified_rows.json` without executing it.
 """
@@ -84,19 +92,27 @@ def verified_rows() -> dict[str, dict]:
         a = du.ChiaDataFrame(a.assign(startTime=a.index, datetime=a.index.normalize()))
         record_end = max(s.index.max().date(), a.index.max().date())
 
-        def whole_record(self, expr, last_days_alt=False, _end=record_end):
-            if isinstance(expr, str):
-                start, end = self._get_date_range(expr, _end)
-                d = pd.Series(self.index.date, index=self.index)
-                return self[(d >= start) & (d <= end)]
-            return per_table(self, expr, last_days_alt)
+        def reading(today_is_record_end: bool):
+            def during(self, expr, last_days_alt=False):
+                if isinstance(expr, str) and today_is_record_end:
+                    start, end = self._get_date_range(expr, record_end)
+                    d = pd.Series(self.index.date, index=self.index)
+                    return self[(d >= start) & (d <= end)]
+                if isinstance(expr, pd.Series):  # "on days when ...": those days, not the span between
+                    days = set(pd.to_datetime(expr).dt.date)
+                    return self.loc[np.array([d in days for d in self.index.date], dtype=bool)]
+                return per_table(self, expr, last_days_alt)
+
+            return during
 
         questions = pd.read_csv(src / f"data/auto_eval/{persona}_final_v2.csv")
         rows = []
         for i, q in questions.iterrows():
+            if q["question"].strip().lower().startswith("when"):
+                continue
             env = {"daily_metrics": s, "exercise_entries": a, "profile": profile, "pd": pd, "np": np}
             got = []
-            for during in (per_table, whole_record):
+            for during in (reading(False), reading(True)):
                 du.ChiaDataFrame.during = during
                 try:
                     got.append(_norm(value(eval(q["code"], env))))  # noqa: S307 — the paper's reference code
