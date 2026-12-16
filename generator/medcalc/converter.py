@@ -37,6 +37,15 @@ logger = logging.getLogger(__name__)
 # Calculator ID 69 是特殊的 weeks_days 类型
 _WEEKS_DAYS_CALCULATOR_ID = 69
 
+# MedCalc-Bench 官方 evaluation/evaluate.py 按 Calculator ID 选比较方式，不看 CSV 的 Output Type。
+# 两者在 ID 8、24、49（CSV 写 integer，官方按 decimal 区间比）和 16（反之）上不一致。
+_DATE_CALCULATOR_IDS = {13, 68}
+_INTEGER_CALCULATOR_IDS = {4, 15, 16, 17, 18, 20, 21, 25, 27, 28, 29, 32, 33, 36, 43, 45, 48, 51}
+_DECIMAL_CALCULATOR_IDS = {
+    2, 3, 5, 6, 7, 8, 9, 10, 11, 19, 22, 23, 24, 26, 30, 31, 38, 39, 40, 44, 46, 49,
+    56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67,
+}  # fmt: skip
+
 
 def _normalize_calculator_name(name: str) -> str:
     """将 Calculator Name 标准化为 tag 友好格式
@@ -53,6 +62,12 @@ def _resolve_output_type(row: Dict[str, str]) -> str:
     calc_id = int(row.get("Calculator ID", "0"))
     if calc_id == _WEEKS_DAYS_CALCULATOR_ID:
         return "weeks_days"
+    if calc_id in _DATE_CALCULATOR_IDS:
+        return "date"
+    if calc_id in _INTEGER_CALCULATOR_IDS:
+        return "integer"
+    if calc_id in _DECIMAL_CALCULATOR_IDS:
+        return "decimal"
 
     output_type = row.get("Output Type", "").strip().lower()
     if output_type in ("decimal", "integer", "date"):
