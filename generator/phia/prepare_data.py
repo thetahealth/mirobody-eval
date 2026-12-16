@@ -9,17 +9,18 @@ is CC BY-NC 4.0, so it is not vendored here: this script downloads the files fro
 repository at a pinned commit, checks every file's sha256, and writes the bank to
 `<user_data_dir>/_banks/<commit>/`, where the Web UI and the runner find it.
 
-Only 2,730 of the 4,000 questions are kept: those whose published answer is what the question
+Only 2,709 of the 4,000 questions are kept: those whose published answer is what the question
 asks, computed from the released user files under both readings of "today" (the last date of each
-table, and the last date of the whole record). Of the 1,270 dropped, 1,103 do not reproduce at all,
+table, and the last date of the whole record). Of the 1,291 dropped, 1,103 do not reproduce at all,
 mostly means and medians over "the last N days" a few hundredths off because the released tables
 are rounded to two decimals; graded by exact match at two decimals, as the paper does, a correct
-computation would be marked wrong. 72 more ask about "days when" something held but were labelled
-over every day from the first such day to the last, and 95 ask "when" but are labelled with a
-distance or a duration. `generator.phia.verify_labels` re-derives the list in `verified_rows.json`.
+computation would be marked wrong. 95 ask "when" but are labelled with a distance or a duration,
+and 93 were computed for a different question: "on days when" something held counted over every
+day from the first such day to the last, or a threshold tested otherwise than the question states
+it ("less than 2 hours of sleep" tested as more than). `generator.phia.verify_labels` re-derives the list in `verified_rows.json`.
 
 Datasets:
-    objective-verified-20240302   2,730 questions (685 / 652 / 736 / 657 per user)
+    objective-verified-20240302   2,709 questions (681 / 645 / 730 / 653 per user)
     sample200-20240302              200 questions, 50 per user, spread evenly over each user's list
 """
 
