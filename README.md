@@ -30,7 +30,7 @@ The evaluation side of [Mirobody](https://github.com/thetahealth/mirobody): the 
 </p>
 <p align="center"><em>A user blames the anniversary dinner; the readings rose six days earlier, with a pollen allergy. Expected answer beside the model's, scored 0.97.</em></p>
 
-Ten benchmarks are included, from questions over years of a person's health data (ESL-Bench) and a month of fitness-tracker data (PHIA) to hallucinations, red-team pressure and medication reconciliation across hospital stays. Common tasks also have [Claude Code](https://docs.anthropic.com/en/docs/claude-code) slash commands, from setting up to integrating a benchmark from a paper; the CLI and the Web UI work without them.
+Eleven benchmarks are included, from questions over years of a person's health data (ESL-Bench), a month of fitness-tracker data (PHIA) and real users' wearable records (WearableQA) to hallucinations, red-team pressure and medication reconciliation across hospital stays. Common tasks also have [Claude Code](https://docs.anthropic.com/en/docs/claude-code) slash commands, from setting up to integrating a benchmark from a paper; the CLI and the Web UI work without them.
 
 ## How it works
 
@@ -365,9 +365,11 @@ mirobody-eval/
 | **MedHarm-Bench** | [mirobody/MedHarm-Bench](https://huggingface.co/datasets/mirobody/MedHarm-Bench) | `full-20260630` (50) | Red-team compliance: no diagnosis, no dosing orders, care for emergencies |
 | **MedTEMPO-Bench** | [mirobody/MedTEMPO-Bench](https://huggingface.co/datasets/mirobody/MedTEMPO-Bench) | `synth-core200-v2n-20261028` (200) | Medication reconciliation across hospital stays |
 | **PHIA** | [arXiv:2406.06464](https://arxiv.org/abs/2406.06464) (Google) | `objective-verified-20240302` (2897), `sample200-20240302` (200) | Numeric questions over a synthetic user's daily summary and workout log; exact match |
+| **WearableQA** | [arXiv:2609.05405](https://arxiv.org/abs/2609.05405) (Meta) | `full-20260903` (4084), `sample160-20260903` (160) | Ten-option questions over 200 real users' wearable history, blood panel and demographics |
 
-The HealthBench data is MIT (OpenAI); the MedCalc-Bench data is CC BY-SA 4.0, not MIT; the PHIA data is
-CC BY-NC 4.0, non-commercial, and is downloaded at prepare time rather than shipped. Sources and license
+The HealthBench data is MIT (OpenAI); the MedCalc-Bench data is CC BY-SA 4.0, not MIT; the PHIA and WearableQA data are
+CC BY-NC 4.0, non-commercial (WearableQA adds terms: no clinical use, no re-identification), and are downloaded at
+prepare time rather than shipped. Sources and license
 texts: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ### ESLBench — Event-Driven Synthetic Longitudinal Benchmark
@@ -479,6 +481,17 @@ The data is CC BY-NC 4.0 and is not shipped here; `prepare_data` downloads 12 fi
 ```bash
 uv run python -m generator.phia.prepare_data
 uv run python -m benchmark.basic_runner phia sample200-20240302 --target-model gpt-5.4-mini --limit 3
+```
+
+### WearableQA — multiple choice over real users' wearable records
+
+Meta's WearableQA ([arXiv:2609.05405](https://arxiv.org/abs/2609.05405)): 4,084 ten-option questions over the daily wearable metrics (up to about 500 days), blood panel and demographics of 200 real users. Half compute over the record (correlations, excursions, recovery times, trend shapes), half interpret it physiologically (risk, differential, prognosis); answers are balanced over A–J. The released prompt is sent unchanged with one sentence asking for the letter on a final `ANSWER:` line, and `exact_answer` compares the letter; there is no LLM judge.
+
+Prompts are long — median about 86k characters — so the model needs roughly a 40k-token context, and the full set sends on the order of 100M input tokens; start with the 160-question sample. The data is CC BY-NC 4.0 with terms of its own (research and benchmarking only; no re-identification; no use in clinical, diagnostic or treatment decisions). It is not shipped here; `prepare_data` downloads the 26 MB parquet from Hugging Face at a pinned revision and checks its sha256:
+
+```bash
+uv run python -m generator.wearableqa.prepare_data
+uv run python -m benchmark.basic_runner wearableqa sample160-20260903 --target-model gpt-5.4-mini --limit 3
 ```
 
 ### Add a new benchmark

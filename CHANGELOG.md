@@ -4,6 +4,10 @@ Versions are git tags on `main` (`0.1.0`, `0.2.0`, …). Each entry links the pu
 
 ## Unreleased
 
+### WearableQA
+
+- New benchmark `wearableqa`: Meta's WearableQA (Lee et al., arXiv:2609.05405), 4,084 ten-option questions over 200 real users' wearable history, blood panel and demographics (`full-20260903`, plus `sample160-20260903`, 10 of each question type). The released `row` prompt is sent unchanged with one sentence asking for the letter on a final `ANSWER:` line, and `exact_answer` compares the letter; a reply with no readable letter is wrong, as in the paper. The data is CC BY-NC 4.0 with terms against clinical use and re-identification, and is not shipped: `generator.wearableqa.prepare_data` downloads the parquet at a pinned Hugging Face revision, checks its sha256 and builds the bank under `.data/_banks/`. `pyarrow` joins the generator's dependencies to read it ([#PR](https://github.com/thetahealth/mirobody-eval/pull/PR)).
+
 ### PHIA
 
 - New benchmark `phia`: the objective queries of Google's PHIA paper (Merrill et al., arXiv:2406.06464), numeric questions over one of four synthetic users' daily summaries and workout log, with the data in the prompt. Kept are the 2,897 of 4,000 questions whose published answer the paper's reference code reproduces on the released user files (`objective-verified-20240302`, plus `sample200-20240302`); the other 1,103 are mostly averages that the released, rounded tables put a few hundredths off, which exact match at two decimals would hold against a correct answer. The data is CC BY-NC 4.0 and is not shipped: `generator.phia.prepare_data` downloads 12 files at a pinned commit, checks each sha256 and builds the bank under `.data/_banks/`; `generator.phia.verify_labels` re-derives the kept list ([#61](https://github.com/thetahealth/mirobody-eval/pull/61)).

@@ -8,6 +8,7 @@ dependencies = [
     "holyeval-benchmark",
     "duckdb>=1.4.4",
     "huggingface-hub>=0.20",
+    "pyarrow>=17",
 ]
 
 [tool.uv.sources]

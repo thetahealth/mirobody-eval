@@ -47,6 +47,9 @@ uv run python -m generator.medtempo.summarize benchmark/report/medtempo/<report>
 
 # PHIA — numeric questions over a synthetic user's fitness-tracker data (prepare_data first)
 uv run python -m benchmark.basic_runner phia sample200-20240302 --target-model gpt-5.4-mini -p 5
+
+# WearableQA — ten-option questions over real users' wearable records; long prompts (prepare_data first)
+uv run python -m benchmark.basic_runner wearableqa sample160-20260903 --target-model gpt-5.4-mini -p 5
 ```
 
 > **Data prep**: three suites need data that is not in the repository, all from public HuggingFace
@@ -59,6 +62,7 @@ uv run python -m benchmark.basic_runner phia sample200-20240302 --target-model g
 >   `uv run python -m generator.medhall.prepare_data --dataset full-20260420`.
 > - `medtempo` — the question bank and its truth (about 50 MB): `uv run python -m generator.medtempo.prepare_data`.
 > - `phia` — 12 files from the paper's repository (about 0.6 MB, CC BY-NC 4.0, not shipped here): `uv run python -m generator.phia.prepare_data`.
+> - `wearableqa` — the released `row` parquet (26 MB, CC BY-NC 4.0 with extra terms, not shipped here): `uv run python -m generator.wearableqa.prepare_data`.
 >
 > The Web UI syncs question banks at startup and, when you start a run, fetches what that dataset still
 > needs; start the run again once preparation finishes. The other suites ship with their data.
@@ -161,6 +165,8 @@ Override the root with the `HOLYEVAL_REPORT_DIR` environment variable.
 | medtempo | synth-core200-v2n-20261028 | 200 | medtempo | Medication reconciliation at a later admission (batch 202610) |
 | phia | objective-verified-20240302 | 2897 | exact_answer | PHIA objective questions whose published answer the released data reproduces |
 | phia | sample200-20240302 | 200 | exact_answer | 50 of those per synthetic user |
+| wearableqa | full-20260903 | 4084 | exact_answer | Ten-option questions over 200 real users' wearable records (long prompts) |
+| wearableqa | sample160-20260903 | 160 | exact_answer | 10 of each of the 16 question types |
 
 `eslbench` has more dated sets than listed here. Those that can be scored locally are named
 `<size>-<question date>-with-answers` (a sample carries the date of the full set it was drawn from); the

@@ -1,0 +1,26 @@
+{
+  "description": "# WearableQA — multiple-choice health reasoning over real users' wearable records\n\n4,084 ten-option questions over the wearable history, blood panel and demographics of 200 real users, from Meta's WearableQA, scored by the chosen letter.\n\nQuestions from \"WearableQA: A Benchmark for Health Reasoning over Real-World Wearable Data\" (Lee et al., Meta, [arXiv:2609.05405](https://arxiv.org/abs/2609.05405)). Each prompt carries one user's daily wearable metrics (up to about 500 days: steps, resting heart rate, HRV, VO2 max, sleep, stress, exercise), a blood panel and cohort percentiles where they apply, then a question and options A–J. Half the reasoning is computing over the record (correlations, excursions, recovery times, trend shapes), half is interpreting it physiologically (risk, differential, prognosis). Answers are balanced over A–J, so chance is 10%.\n\n| Dataset | Cases | Contents |\n|---|---|---|\n| `full-20260903` | 4,084 | Every question (2,724 data-reasoning, 1,360 health-reasoning) |\n| `sample160-20260903` | 160 | 10 of each of the 16 question types, spread evenly |\n\n- **Prompt**: the released `row` rendering (one line per day), unchanged, plus one sentence asking for the letter on a final `ANSWER:` line. Prompts are long — median about 86k characters, max about 124k — so the model needs roughly a 40k-token context, and a full run sends on the order of 100M input tokens.\n- **Grading**: `exact_answer`, no LLM. The letter on the final `ANSWER:` line (or a reply that is only a letter) must equal the answer; a reply with no readable letter is wrong, as in the paper.\n- **Targets**: `llm_api`, no tools.\n- **Data**: not shipped here. `python -m generator.wearableqa.prepare_data` downloads the `row` parquet (26 MB) from the Hugging Face dataset at revision `38ddf7f`, checks its sha256, and builds the bank.\n- **Source**: [facebookresearch/WearableQA](https://github.com/facebookresearch/WearableQA), [facebook/WearableQA](https://huggingface.co/datasets/facebook/WearableQA) · **License**: CC BY-NC 4.0 with additional terms — research and benchmarking only; no re-identification; no use in clinical, diagnostic or treatment decisions; no use that is discriminatory, harmful or misleading about health outcomes.",
+  "prepare": "generator.wearableqa.prepare_data",
+  "target": [
+    {
+      "type": "llm_api",
+      "fields": {
+        "model": {
+          "default": "gpt-5.4-mini",
+          "editable": true,
+          "required": true
+        },
+        "thinking_level": {
+          "default": null,
+          "editable": true,
+          "required": false
+        },
+        "system_prompt": {
+          "default": null,
+          "editable": true,
+          "required": false
+        }
+      }
+    }
+  ]
+}
