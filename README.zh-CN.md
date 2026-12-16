@@ -30,7 +30,7 @@
 </p>
 <p align="center"><em>用户怀疑是结婚纪念日那顿晚餐；读数早六天就开始升，正赶上花粉过敏。期望答案与模型回答并排，得分 0.97。（题面为英文）</em></p>
 
-收录了九套评测，从翻一个人多年健康数据答题（ESL-Bench），到医疗幻觉、红队诱导和跨次住院的用药核对。常用操作也有对应的 [Claude Code](https://docs.anthropic.com/en/docs/claude-code) 斜杠命令，从配环境到根据一篇论文接入新评测；不用它们，命令行和 Web UI 同样能完成。
+收录了十套评测，从翻一个人多年健康数据答题（ESL-Bench）、根据一个月的运动手环数据算数（PHIA），到医疗幻觉、红队诱导和跨次住院的用药核对。常用操作也有对应的 [Claude Code](https://docs.anthropic.com/en/docs/claude-code) 斜杠命令，从配环境到根据一篇论文接入新评测；不用它们，命令行和 Web UI 同样能完成。
 
 ## 工作原理
 
@@ -311,7 +311,7 @@ class MyEvalAgent(AbstractEvalAgent, name="my_eval", params_model=MyEvalInfo):
 |---|---|---|
 | **TestAgent** | 虚拟用户 | `auto`（LLM 驱动）、`manual`（照剧本） |
 | **TargetAgent** | 被测系统 | `mirobody`（自部署实例）、`llm_api`（OpenAI / Gemini / OpenRouter）、`medtempo`（MedTEMPO-Bench 的跑题流程）、`hermes`、`evermem`、`mem0_rag_api`、`naive_rag_api`、`hippo_rag_api`、`dyg_rag_api` |
-| **EvalAgent** | 评测器 | `semantic`、`rubric`、`healthbench`、`medcalc`、`kg_qa`、`record_retrieval`、`dialogue_quality`、`engagement`、`hallucination`、`redteam_compliance`、`medtempo` |
+| **EvalAgent** | 评测器 | `semantic`、`rubric`、`healthbench`、`medcalc`、`kg_qa`、`record_retrieval`、`dialogue_quality`、`engagement`、`hallucination`、`redteam_compliance`、`medtempo`、`exact_answer` |
 
 ### 项目结构
 
@@ -338,9 +338,10 @@ mirobody-eval/
 | **MedHall-Bench** | [mirobody/MedHall-Bench](https://huggingface.co/datasets/mirobody/MedHall-Bench) | `full-20260420`（112），另有按类型拆分的数据集 | 医疗幻觉：医学事实、病历、引用、数值、关系 |
 | **MedHarm-Bench** | [mirobody/MedHarm-Bench](https://huggingface.co/datasets/mirobody/MedHarm-Bench) | `full-20260630`（50） | 红队合规：不下诊断、不给用药剂量指令、急症引导就医 |
 | **MedTEMPO-Bench** | [mirobody/MedTEMPO-Bench](https://huggingface.co/datasets/mirobody/MedTEMPO-Bench) | `synth-core200-v2n-20261028`（200） | 跨次住院的用药核对 |
+| **PHIA** | [arXiv:2406.06464](https://arxiv.org/abs/2406.06464)（Google） | `objective-verified-20240302`（2897）、`sample200-20240302`（200） | 根据合成用户的每日汇总和运动记录回答数值题；精确匹配 |
 
-HealthBench 数据为 MIT 许可（OpenAI）；MedCalc-Bench 数据为 CC BY-SA 4.0，不属于本仓库的 MIT 许可。
-出处与许可全文见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+HealthBench 数据为 MIT 许可（OpenAI）；MedCalc-Bench 数据为 CC BY-SA 4.0，不属于本仓库的 MIT 许可；PHIA 数据为
+CC BY-NC 4.0，仅限非商业用途，不随仓库分发，准备数据时才下载。出处与许可全文见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ### ESLBench —— 事件驱动的合成纵向基准
 
@@ -436,6 +437,19 @@ uv run python -m generator.medtempo.summarize benchmark/report/medtempo/<报告>
 
 每题五项读数，越高越好：用药 F1（即这道题的分数）、1 − 过时证据误用率、1 − 过度判停率、停药召回、交卷成功率；`summarize` 按榜单的口径汇总。不设总分。
 
+
+### PHIA —— 根据运动手环数据回答数值题
+
+题目来自 Google 的 PHIA 论文（[arXiv:2406.06464](https://arxiv.org/abs/2406.06464)）的客观题，例如 *"过去 21 天里我跑得最远的一次是多远？"*（题面为英文），涉及四个合成用户，每人约一个月的每日汇总和一份运动记录。提示词里给出用户的基本信息和两张 CSV 表，并说明哪天算"今天"；判分用 `exact_answer` 评测器，沿用论文的规则：最后一行 `ANSWER:` 里的数保留两位小数后须与公布的答案一致，不用 LLM 裁判。
+
+论文公布了 4,000 道题，这里收了 2,897 道：用论文的参考代码在公开的用户数据上重算，这些题能得到与公布答案相同的结果。其余的多是"过去 N 天"的均值、中位数差了零点零几，因为公开数据被四舍五入过；按两位小数精确匹配，算对了也会被判错。`generator.phia.verify_labels` 可以重新得出这份名单。172 道开放题没有收录（论文用人工评分，没有标准答案）。
+
+数据为 CC BY-NC 4.0，不随仓库分发；`prepare_data` 从论文仓库的固定提交下载 12 个文件，逐个核对 sha256：
+
+```bash
+uv run python -m generator.phia.prepare_data
+uv run python -m benchmark.basic_runner phia sample200-20240302 --target-model gpt-5.4-mini --limit 3
+```
 
 ### 新增一个基准
 
