@@ -1,0 +1,125 @@
+"""Re-derive `verified_rows.json`: which PHIA answers the released data and code reproduce.
+
+    uv run python -m generator.phia.prepare_data        # fetch the pinned files first
+    PYTHONPATH=. uv run --no-project --with "pandas>=2.2,<3" --with numpy \
+        python -m generator.phia.verify_labels          # per-user counts; --write updates the list
+
+The reference code was written against pandas 2. Under pandas 3 the same code returns different
+values for a few dozen questions, so the check pins pandas 2 rather than this project's pandas.
+
+Runs the reference pandas code published with every objective question against the released
+synthetic user it belongs to, with the paper's own `data_utils.py` (downloaded at the pinned commit
+and checked against its sha256). A question is kept when the result, written the way the paper
+compares answers (two decimals, zero as "0"), equals the published label under both readings of
+"today": the last date of the table being filtered (what `ChiaDataFrame.during` does) and the last
+date of the whole record (what the prompt tells the model). Two adaptations make the 2024 code run
+on the released files: filtered frames keep their `ChiaDataFrame` class, and the `datetime` column
+the code refers to is restored next to the index.
+
+This executes the downloaded reference code (`eval` of the `code` column). It is a maintenance
+step, not part of a run; the bank itself is built from `verified_rows.json` without executing it.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import importlib.util
+import json
+import urllib.request
+import warnings
+
+from generator.phia.prepare_data import COMMIT, PERSONAS, REPO, VERIFIED_ROWS, source_dir
+
+DATA_UTILS_SHA256 = "bd5ab45ed36f441eb1d2ba91ab0c68045eb3ab108aa49cef94d0cb9a6cb0faba"
+
+
+def _load_data_utils():
+    path = source_dir() / "data_utils.py"
+    if not path.is_file():
+        url = f"https://raw.githubusercontent.com/{REPO}/{COMMIT}/data_utils.py"
+        with urllib.request.urlopen(url, timeout=120) as resp:  # noqa: S310 — fixed https URL
+            path.write_bytes(resp.read())
+    if hashlib.sha256(path.read_bytes()).hexdigest() != DATA_UTILS_SHA256:
+        raise SystemExit(f"[phia] {path} is not the pinned data_utils.py")
+    spec = importlib.util.spec_from_file_location("phia_data_utils", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _norm(v) -> str:
+    s = str(v)
+    try:
+        f = float(s)
+    except ValueError:
+        return s
+    return "0" if f == 0 else f"{f:.2f}"
+
+
+def verified_rows() -> dict[str, dict]:
+    import numpy as np
+    import pandas as pd
+
+    warnings.filterwarnings("ignore")
+    du = _load_data_utils()
+    du.ChiaDataFrame._constructor = property(lambda self: du.ChiaDataFrame)
+    per_table = du.ChiaDataFrame.during
+
+    def value(v):
+        if isinstance(v, pd.DataFrame):
+            return len(v)
+        if isinstance(v, pd.Series):
+            if len(v) == 0:
+                return 0
+            return v.iloc[0] if v.nunique(dropna=False) == 1 else v.tolist()
+        return v.item() if isinstance(v, np.generic) else v
+
+    src = source_dir()
+    out: dict[str, dict] = {}
+    for persona, user in PERSONAS.items():
+        s, a, profile = du.load_persona(str(src / f"synthetic_wearable_users/summary_df_{user}.csv"),
+                                        str(src / f"synthetic_wearable_users/exercise_df_{user}.csv"))
+        s = du.ChiaDataFrame(s.assign(datetime=s.index))
+        a = du.ChiaDataFrame(a.assign(startTime=a.index, datetime=a.index.normalize()))
+        record_end = max(s.index.max().date(), a.index.max().date())
+
+        def whole_record(self, expr, last_days_alt=False, _end=record_end):
+            if isinstance(expr, str):
+                start, end = self._get_date_range(expr, _end)
+                d = pd.Series(self.index.date, index=self.index)
+                return self[(d >= start) & (d <= end)]
+            return per_table(self, expr, last_days_alt)
+
+        questions = pd.read_csv(src / f"data/auto_eval/{persona}_final_v2.csv")
+        rows = []
+        for i, q in questions.iterrows():
+            env = {"daily_metrics": s, "exercise_entries": a, "profile": profile, "pd": pd, "np": np}
+            got = []
+            for during in (per_table, whole_record):
+                du.ChiaDataFrame.during = during
+                try:
+                    got.append(_norm(value(eval(q["code"], env))))  # noqa: S307 — the paper's reference code
+                except Exception:  # noqa: BLE001 — code that does not run reproduces nothing
+                    got.append(None)
+            du.ChiaDataFrame.during = per_table
+            if got[0] == got[1] == _norm(q["label"]):
+                rows.append(int(i))
+        out[persona] = {"user": user, "rows": rows}
+        print(f"[phia] {persona} (user {user}): {len(rows)} / {len(questions)} reproduce")
+    return out
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--write", action="store_true", help=f"overwrite {VERIFIED_ROWS.name}")
+    args = ap.parse_args()
+    rows = verified_rows()
+    current = json.loads(VERIFIED_ROWS.read_text(encoding="utf-8"))
+    print("[phia] matches verified_rows.json" if rows == current else "[phia] differs from verified_rows.json")
+    if args.write:
+        VERIFIED_ROWS.write_text(json.dumps(rows, separators=(",", ":")), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

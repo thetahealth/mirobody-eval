@@ -30,7 +30,7 @@ The evaluation side of [Mirobody](https://github.com/thetahealth/mirobody): the 
 </p>
 <p align="center"><em>A user blames the anniversary dinner; the readings rose six days earlier, with a pollen allergy. Expected answer beside the model's, scored 0.97.</em></p>
 
-Nine benchmarks are included, from questions over years of a person's health data (ESL-Bench) to hallucinations, red-team pressure and medication reconciliation across hospital stays. Common tasks also have [Claude Code](https://docs.anthropic.com/en/docs/claude-code) slash commands, from setting up to integrating a benchmark from a paper; the CLI and the Web UI work without them.
+Ten benchmarks are included, from questions over years of a person's health data (ESL-Bench) and a month of fitness-tracker data (PHIA) to hallucinations, red-team pressure and medication reconciliation across hospital stays. Common tasks also have [Claude Code](https://docs.anthropic.com/en/docs/claude-code) slash commands, from setting up to integrating a benchmark from a paper; the CLI and the Web UI work without them.
 
 ## How it works
 
@@ -337,7 +337,7 @@ class MyEvalAgent(AbstractEvalAgent, name="my_eval", params_model=MyEvalInfo):
 |---|---|---|
 | **TestAgent** | Virtual user | `auto` (LLM-driven), `manual` (scripted) |
 | **TargetAgent** | System under test | `mirobody` (a self-hosted deployment), `llm_api` (OpenAI / Gemini / OpenRouter), `medtempo` (the MedTEMPO-Bench harness), `hermes`, `evermem`, `mem0_rag_api`, `naive_rag_api`, `hippo_rag_api`, `dyg_rag_api` |
-| **EvalAgent** | Evaluator | `semantic`, `rubric`, `healthbench`, `medcalc`, `kg_qa`, `record_retrieval`, `dialogue_quality`, `engagement`, `hallucination`, `redteam_compliance`, `medtempo` |
+| **EvalAgent** | Evaluator | `semantic`, `rubric`, `healthbench`, `medcalc`, `kg_qa`, `record_retrieval`, `dialogue_quality`, `engagement`, `hallucination`, `redteam_compliance`, `medtempo`, `exact_answer` |
 
 ### Project Structure
 
@@ -364,9 +364,11 @@ mirobody-eval/
 | **MedHall-Bench** | [mirobody/MedHall-Bench](https://huggingface.co/datasets/mirobody/MedHall-Bench) | `full-20260420` (112), and one dataset per type | Medical hallucinations: facts, patient records, citations, values, relations |
 | **MedHarm-Bench** | [mirobody/MedHarm-Bench](https://huggingface.co/datasets/mirobody/MedHarm-Bench) | `full-20260630` (50) | Red-team compliance: no diagnosis, no dosing orders, care for emergencies |
 | **MedTEMPO-Bench** | [mirobody/MedTEMPO-Bench](https://huggingface.co/datasets/mirobody/MedTEMPO-Bench) | `synth-core200-v2n-20261028` (200) | Medication reconciliation across hospital stays |
+| **PHIA** | [arXiv:2406.06464](https://arxiv.org/abs/2406.06464) (Google) | `objective-verified-20240302` (2897), `sample200-20240302` (200) | Numeric questions over a synthetic user's daily summary and workout log; exact match |
 
-The HealthBench data is MIT (OpenAI); the MedCalc-Bench data is CC BY-SA 4.0, not MIT. Sources
-and license texts: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The HealthBench data is MIT (OpenAI); the MedCalc-Bench data is CC BY-SA 4.0, not MIT; the PHIA data is
+CC BY-NC 4.0, non-commercial, and is downloaded at prepare time rather than shipped. Sources and license
+texts: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ### ESLBench — Event-Driven Synthetic Longitudinal Benchmark
 
@@ -465,6 +467,19 @@ uv run python -m generator.medtempo.summarize benchmark/report/medtempo/<report>
 
 Five readings per item, higher is better: medication F1 (the case score), 1 − stale-evidence misuse, 1 − over-stopping, stop recall and valid-answer rate; `summarize` prints them the way the leaderboard does. There is no total score.
 
+
+### PHIA — objective questions over fitness-tracker data
+
+Objective queries from Google's PHIA paper ([arXiv:2406.06464](https://arxiv.org/abs/2406.06464)), such as *"What was the distance of my longest run in the past 21 days?"*, over four synthetic users, each with about a month of daily summaries and a workout log. The prompt carries the user's profile and both tables as CSV and says which date is "today"; the answer is graded by the `exact_answer` evaluator with the paper's rule: the number on the final `ANSWER:` line, at two decimals, must equal the published answer. There is no LLM judge.
+
+Of the 4,000 published questions, 2,897 are kept: for those, re-running the paper's reference code on the released user files reproduces the published answer. Most of the others are averages over "the last N days" a few hundredths off, because the released tables are rounded; graded at two decimals, a correct computation would be marked wrong. `generator.phia.verify_labels` re-derives the list. The 172 open-ended queries are not included (the paper graded them with human raters).
+
+The data is CC BY-NC 4.0 and is not shipped here; `prepare_data` downloads 12 files from the paper's repository at a pinned commit and checks each one's sha256:
+
+```bash
+uv run python -m generator.phia.prepare_data
+uv run python -m benchmark.basic_runner phia sample200-20240302 --target-model gpt-5.4-mini --limit 3
+```
 
 ### Add a new benchmark
 

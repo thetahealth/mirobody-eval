@@ -4,6 +4,11 @@ Versions are git tags on `main` (`0.1.0`, `0.2.0`, …). Each entry links the pu
 
 ## Unreleased
 
+### PHIA
+
+- New benchmark `phia`: the objective queries of Google's PHIA paper (Merrill et al., arXiv:2406.06464), numeric questions over one of four synthetic users' daily summaries and workout log, with the data in the prompt. Kept are the 2,897 of 4,000 questions whose published answer the paper's reference code reproduces on the released user files (`objective-verified-20240302`, plus `sample200-20240302`); the other 1,103 are mostly averages that the released, rounded tables put a few hundredths off, which exact match at two decimals would hold against a correct answer. The data is CC BY-NC 4.0 and is not shipped: `generator.phia.prepare_data` downloads 12 files at a pinned commit, checks each sha256 and builds the bank under `.data/_banks/`; `generator.phia.verify_labels` re-derives the kept list ([#61](https://github.com/thetahealth/mirobody-eval/pull/61)).
+- New evaluator `exact_answer`: exact match on a multiple-choice letter, a number at two decimals (PHIA's rule, keeping the sign) or a text answer, read from the final `ANSWER:` line; no LLM ([#61](https://github.com/thetahealth/mirobody-eval/pull/61)).
+
 ### Documentation
 
 - The READMEs open the way Mirobody's does: the Mirobody mark, a one-line summary, badges, links to the leaderboard and the quick starts, then one case from a report (expected answer beside the model's) instead of the ESL-Bench paper figure, which moves to the ESL-Bench section. New sections: How it works (a five-step figure, light and dark), Limitations, and Related projects (Mirobody, Health Agent Environment, mirobody-gen, Health Memory Arena). The Claude Code text no longer says the project is meant to be operated entirely through it, and the table row on reproduction says only sets fetched from HuggingFace record a batch id and checksum ([#57](https://github.com/thetahealth/mirobody-eval/pull/57)).
