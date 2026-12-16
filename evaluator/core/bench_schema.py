@@ -261,7 +261,8 @@ def api_result_to_eval_items(
 
     对每个 result：
     1. 通过 id 匹配 BenchItem 获取 question（strict_inputs）和 eval 配置
-    2. 构建对话 messages = history + [user question, assistant answer]
+    2. 构建本次待评轮次的 messages = [user question, assistant answer]
+       （前置对话历史保留在 test_case.history，与 do_single_test 一致，避免重复）
     3. 转为 (TestCase, memory_list) 元组
 
     Returns:
@@ -281,14 +282,8 @@ def api_result_to_eval_items(
         if item.user and hasattr(item.user, "strict_inputs") and item.user.strict_inputs:
             question = item.user.strict_inputs[-1]
 
-        # 构建 messages: history + [question, answer]
-        messages = []
-        if item.history:
-            from evaluator.core.schema import _to_base_message
-            messages.extend(_to_base_message(h) for h in item.history)
-        if question:
-            messages.append(HumanMessage(content=question))
-        messages.append(AIMessage(content=r.answer))
+        # 仅将待评轮次放入 memory_list；item.history 放在 test_case.history，与 do_single_test 一致
+        messages = [HumanMessage(content=question), AIMessage(content=r.answer)]
 
         # 转为 memory_list
         memory_list = messages_to_memory(messages)
