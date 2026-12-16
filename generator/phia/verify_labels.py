@@ -23,6 +23,10 @@ The code is run for what each question asks, which it does not always compute:
   qualifying days, so a label computed over the whole span no longer matches and is dropped.
 - "When was my furthest run?" is labelled with the distance, not the date. A reply that names the
   date cannot match, so every question that asks "when" is dropped.
+- The code's one threshold test does not always say what the question says: "sleep hours less
+  than 2" tested as `sleep_minutes > 2*60`, "minutes of light sleep" tested on total
+  `sleep_minutes`. It is run with the comparison and the sleep column the question states
+  (`as_asked`), so a label computed with the other one no longer matches and is dropped.
 
 This executes the downloaded reference code (`eval` of the `code` column). It is a maintenance
 step, not part of a run; the bank itself is built from `verified_rows.json` without executing it.
@@ -34,6 +38,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import re
 import urllib.request
 import warnings
 
@@ -54,6 +59,51 @@ def _load_data_utils():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+#: question wording → comparison, longest phrase first
+_PHRASES = (
+    (r"less than or equal to|at most|no more than", "<="),
+    (r"greater than or equal to|at least|no less than", ">="),
+    (r"less than|fewer than|below|under", "<"),
+    (r"greater than|more than|above", ">"),
+    (r"equals?|exactly|equal to", "=="),
+)
+_NUM = r"\d+(?:\.\d+)?"
+_SLEEP_COLUMN = re.compile(
+    r"\b(?:(?:light_|deep_|rem_)?sleep_(?:minutes|percent)|awake_(?:minutes|percent))\b"
+)
+
+
+def _asked_comparison(question: str) -> str | None:
+    m = re.search(rf"({'|'.join(p for p, _ in _PHRASES)})\s+{_NUM}", question, re.I)
+    return next((op for p, op in _PHRASES if re.fullmatch(p, m.group(1), re.I)), None) if m else None
+
+
+def _asked_sleep_column(question: str) -> str | None:
+    q = question.lower()
+    m = re.search(r"\b(light|deep|rem|awake)\b", q)
+    if not m:
+        return "sleep_minutes" if re.search(r"\bslept\b|\bsleep (?:hours|minutes)\b|(?:hours|minutes) of sleep", q) else None
+    stage = m.group(1)
+    unit = "percent" if re.search(rf"\b{stage}(?: sleep)? percent", q) else "minutes"
+    return f"awake_{unit}" if stage == "awake" else f"{stage}_sleep_{unit}"
+
+
+def as_asked(question: str, code: str) -> str:
+    """`code` with its one threshold test made to use the comparison and sleep column the question states."""
+    tests = list(re.finditer(rf"(<=|>=|==|<|>)\s*(?={_NUM})", code))
+    if len(tests) != 1:
+        return code
+    op = _asked_comparison(question)
+    if op:
+        a, b = tests[0].span(1)
+        code = code[:a] + op + code[b:]
+    column = _asked_sleep_column(question)
+    used = _SLEEP_COLUMN.findall(code)
+    if column and len(used) == 1:
+        code = re.sub(rf"\b{used[0]}\b", column, code)
+    return code
 
 
 def _norm(v) -> str:
@@ -110,12 +160,13 @@ def verified_rows() -> dict[str, dict]:
         for i, q in questions.iterrows():
             if q["question"].strip().lower().startswith("when"):
                 continue
+            code = as_asked(q["question"], q["code"])
             env = {"daily_metrics": s, "exercise_entries": a, "profile": profile, "pd": pd, "np": np}
             got = []
             for during in (reading(False), reading(True)):
                 du.ChiaDataFrame.during = during
                 try:
-                    got.append(_norm(value(eval(q["code"], env))))  # noqa: S307 — the paper's reference code
+                    got.append(_norm(value(eval(code, env))))  # noqa: S307 — the paper's reference code
                 except Exception:  # noqa: BLE001 — code that does not run reproduces nothing
                     got.append(None)
             du.ChiaDataFrame.during = per_table

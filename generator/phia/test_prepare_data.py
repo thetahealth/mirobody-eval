@@ -80,6 +80,6 @@ def test_every_pinned_file_is_one_the_bank_reads():
 def test_verified_rows_cover_the_published_counts():
     rows = json.loads(pd_.VERIFIED_ROWS.read_text())
     assert {p: len(v["rows"]) for p, v in rows.items()} == {
-        "health_behavior": 685, "sedentary_sleeper": 652, "inactive_insomniacs": 736, "active_achiver": 657,
+        "health_behavior": 681, "sedentary_sleeper": 645, "inactive_insomniacs": 730, "active_achiver": 653,
     }
     assert all(v["user"] == pd_.PERSONAS[p] for p, v in rows.items())
