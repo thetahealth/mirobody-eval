@@ -62,7 +62,7 @@ bank keeps (row numbers only, no question text or answers). `generator/phia/veri
 and runs the paper's `data_utils.py` to re-derive that list; the file itself is not copied here.
 
 Changes: each question is wrapped in a prompt that carries the user's profile and both tables as CSV;
-2,897 of the 4,000 objective questions are kept (see `benchmark/data/phia/metadata.json`).
+2,730 of the 4,000 objective questions are kept (see `benchmark/data/phia/metadata.json`).
 
 ## WearableQA (`benchmark/data/wearableqa/`, data fetched by `generator/wearableqa/prepare_data.py`)
 
