@@ -58,6 +58,7 @@ python -m benchmark.basic_runner healthbench sample --target-type llm_api --targ
 | eslbench | sample50-* / sample500-* / full-* | 50 ~ 4,500 | kg_qa |
 | eslbench_distractor | sample60-20260723 / distractor-* | 60 ~ 400 | kg_qa |
 | phia | sample200-20240302 / objective-verified-20240302（先跑 `generator.phia.prepare_data`） | 200 ~ 2,897 | exact_answer |
+| wearableqa | sample160-20260903 / full-20260903（先跑 `generator.wearableqa.prepare_data`；提示词很长） | 160 ~ 4,084 | exact_answer |
 
 ## Web UI Alternative
 

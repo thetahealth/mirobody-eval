@@ -64,3 +64,18 @@ and runs the paper's `data_utils.py` to re-derive that list; the file itself is 
 Changes: each question is wrapped in a prompt that carries the user's profile and both tables as CSV;
 2,897 of the 4,000 objective questions are kept (see `benchmark/data/phia/metadata.json`).
 
+## WearableQA (`benchmark/data/wearableqa/`, data fetched by `generator/wearableqa/prepare_data.py`)
+
+Questions and rendered wearable records from **WearableQA**, "A Benchmark for Health Reasoning over
+Real-World Wearable Data" (Lee et al., Meta, arXiv:2609.05405) — https://github.com/facebookresearch/WearableQA,
+https://huggingface.co/datasets/facebook/WearableQA
+
+**CC BY-NC 4.0, with additional terms:** (i) no re-identification or attempted re-identification; (ii) no
+use in connection with clinical, diagnostic, or treatment decisions; (iii) no use in a manner that is
+discriminatory, harmful, or misleading with respect to health-related outcomes; (iv) provided "as is", for
+research and benchmarking purposes only. None of it is stored in this repository: `prepare_data` downloads
+the `row` parquet at revision `38ddf7f` and builds a local question bank from it.
+
+Changes: each released prompt is used unchanged, with one sentence appended asking for the chosen letter on
+a final `ANSWER:` line.
+

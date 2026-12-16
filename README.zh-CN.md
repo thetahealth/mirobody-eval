@@ -30,7 +30,7 @@
 </p>
 <p align="center"><em>用户怀疑是结婚纪念日那顿晚餐；读数早六天就开始升，正赶上花粉过敏。期望答案与模型回答并排，得分 0.97。（题面为英文）</em></p>
 
-收录了十套评测，从翻一个人多年健康数据答题（ESL-Bench）、根据一个月的运动手环数据算数（PHIA），到医疗幻觉、红队诱导和跨次住院的用药核对。常用操作也有对应的 [Claude Code](https://docs.anthropic.com/en/docs/claude-code) 斜杠命令，从配环境到根据一篇论文接入新评测；不用它们，命令行和 Web UI 同样能完成。
+收录了十一套评测，从翻一个人多年健康数据答题（ESL-Bench）、根据一个月的运动手环数据算数（PHIA）、看真实用户的可穿戴记录做选择题（WearableQA），到医疗幻觉、红队诱导和跨次住院的用药核对。常用操作也有对应的 [Claude Code](https://docs.anthropic.com/en/docs/claude-code) 斜杠命令，从配环境到根据一篇论文接入新评测；不用它们，命令行和 Web UI 同样能完成。
 
 ## 工作原理
 
@@ -339,9 +339,10 @@ mirobody-eval/
 | **MedHarm-Bench** | [mirobody/MedHarm-Bench](https://huggingface.co/datasets/mirobody/MedHarm-Bench) | `full-20260630`（50） | 红队合规：不下诊断、不给用药剂量指令、急症引导就医 |
 | **MedTEMPO-Bench** | [mirobody/MedTEMPO-Bench](https://huggingface.co/datasets/mirobody/MedTEMPO-Bench) | `synth-core200-v2n-20261028`（200） | 跨次住院的用药核对 |
 | **PHIA** | [arXiv:2406.06464](https://arxiv.org/abs/2406.06464)（Google） | `objective-verified-20240302`（2897）、`sample200-20240302`（200） | 根据合成用户的每日汇总和运动记录回答数值题；精确匹配 |
+| **WearableQA** | [arXiv:2609.05405](https://arxiv.org/abs/2609.05405)（Meta） | `full-20260903`（4084）、`sample160-20260903`（160） | 根据 200 位真实用户的可穿戴历史、血检和人口学信息做十选一 |
 
-HealthBench 数据为 MIT 许可（OpenAI）；MedCalc-Bench 数据为 CC BY-SA 4.0，不属于本仓库的 MIT 许可；PHIA 数据为
-CC BY-NC 4.0，仅限非商业用途，不随仓库分发，准备数据时才下载。出处与许可全文见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+HealthBench 数据为 MIT 许可（OpenAI）；MedCalc-Bench 数据为 CC BY-SA 4.0，不属于本仓库的 MIT 许可；PHIA 和 WearableQA 数据为
+CC BY-NC 4.0，仅限非商业用途（WearableQA 另有条款：不得用于临床、不得尝试重新识别身份），都不随仓库分发，准备数据时才下载。出处与许可全文见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ### ESLBench —— 事件驱动的合成纵向基准
 
@@ -449,6 +450,17 @@ uv run python -m generator.medtempo.summarize benchmark/report/medtempo/<报告>
 ```bash
 uv run python -m generator.phia.prepare_data
 uv run python -m benchmark.basic_runner phia sample200-20240302 --target-model gpt-5.4-mini --limit 3
+```
+
+### WearableQA —— 看真实用户的可穿戴记录做选择题
+
+Meta 的 WearableQA（[arXiv:2609.05405](https://arxiv.org/abs/2609.05405)）：4,084 道十选一，数据来自 200 位真实用户的每日可穿戴指标（最长约 500 天）、血检和人口学信息。一半题要对记录做计算（相关性、越界次数、恢复时间、趋势形状），一半要做生理学解读（风险、鉴别、预后）；答案在 A–J 之间均匀分布。原始提示词原样发送，只在末尾加一句，要求在最后一行 `ANSWER:` 写出字母；判分用 `exact_answer` 比对字母，不用 LLM 裁判。
+
+提示词很长（中位数约 8.6 万字符），模型需要约 4 万 token 的上下文，全量一遍的输入约 1 亿 token，建议先跑 160 道的样本。数据为 CC BY-NC 4.0，另有自己的条款（仅限研究和评测；不得尝试重新识别身份；不得用于临床、诊断或治疗决策）。不随仓库分发；`prepare_data` 从 Hugging Face 的固定版本下载 26 MB 的 parquet 并核对 sha256：
+
+```bash
+uv run python -m generator.wearableqa.prepare_data
+uv run python -m benchmark.basic_runner wearableqa sample160-20260903 --target-model gpt-5.4-mini --limit 3
 ```
 
 ### 新增一个基准

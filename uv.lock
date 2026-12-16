@@ -1622,6 +1622,7 @@ dependencies = [
     { name = "holyeval-benchmark" },
     { name = "holyeval-evaluator" },
     { name = "huggingface-hub" },
+    { name = "pyarrow" },
 ]
 
 [package.metadata]
@@ -1630,6 +1631,7 @@ requires-dist = [
     { name = "holyeval-benchmark", editable = "benchmark" },
     { name = "holyeval-evaluator", editable = "evaluator" },
     { name = "huggingface-hub", specifier = ">=0.20" },
+    { name = "pyarrow", specifier = ">=17" },
 ]
 
 [[package]]
