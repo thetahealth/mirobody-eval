@@ -31,10 +31,9 @@ from evaluator.utils.mirobody_config import ensure_mirobody_config
 
 _ROOT = Path(__file__).resolve().parents[2]
 
-_CALLERS = (
-    "generator/eslbench/seed_mirobody.py",
-    "evaluator/plugin/target_agent/mirobody_target_agent.py",
-)
+# The `mirobody` target reaches the deployment over HTTP and loads no engine config;
+# the ESL-Bench seeder is the one caller left.
+_CALLERS = ("generator/eslbench/seed_mirobody.py",)
 
 
 # ---------------------------------------------------------------------------

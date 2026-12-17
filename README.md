@@ -135,51 +135,43 @@ for all supported prefixes.
 
 ## Evaluate your own mirobody deployment
 
-Use a running [mirobody](https://github.com/thetahealth/mirobody) deployment whose
-Postgres and Redis are reachable from the evaluation process. Demo data already in
-the deployment may belong to different users; seed the user required by the chosen
-questions before evaluating it.
+mirobody-eval reaches a [mirobody](https://github.com/thetahealth/mirobody) deployment the way
+any client does, over its HTTP API: it creates one account per synthetic user with
+`POST /password/register`, writes that user's readings with `POST /api/data`, and asks the
+questions through `POST /api/chat`. No database access and no engine install are needed on the
+evaluation side. The deployment needs a working chat provider, no mail configured (so an address
+registers without a code), and `EVAL_AS_OF_ENABLED=true`, which lets each question pin the
+agent's "today" to the day the benchmark asks it on; without it the deployment refuses the
+question instead of answering against the real clock.
 
-From the mirobody-eval repository, configure an evaluation LLM key as in Quick Start.
-The deployment needs a working chat provider and embedding provider, plus the same
-JWT configuration used by the evaluation process. If its config is encrypted, make
-the deployment's `CONFIG_ENCRYPTION_KEY` available to the seeder and runner as well.
-Install the optional dependency before seeding (it requires Python 3.12+):
+PHIA publishes `ingested-*` datasets for this: the same questions as the baseline datasets with
+the data taken out of the prompt and put into the deployment, so the agent has to find it with
+its own tools. Their scores are not comparable with the paper's.
 
 ```bash
-# 1. Install the engine integration
-uv sync --extra mirobody --python 3.12
-
-# 2. Prepare the users of the dataset you will run
-uv run python -m generator.eslbench.prepare_data --dataset sample200-20260430-with-answers
-
-# 3. Point to your deployment; replace both values with your actual settings
-export MIROBODY_CONFIG=/abs/path/to/your/mirobody/config.localdb.yaml
+# 1. Point to your deployment; use the HTTP address it actually exposes
 export MIROBODY_BASE_URL=http://localhost:18080
 
-# 4. Seed the user whose questions will be run
-uv run python -m generator.eslbench.seed_mirobody --users user5086@demo
+# 2. Build the question banks, then put the four PHIA users into the deployment.
+#    The ingester reads every account back and exits non-zero unless the deployment
+#    holds exactly what was written and finds every indicator by its name.
+uv run python -m generator.phia.prepare_data
+uv run python -m generator.phia.ingest_mirobody
 
-# 5. Smoke-test only that user's questions; --limit alone does not filter users
-uv run python -m benchmark.basic_runner eslbench sample200-20260430-with-answers \
-    --target-type mirobody \
-    --ids user5086_AT_demo_Q001,user5086_AT_demo_Q087,user5086_AT_demo_Q067 -p 1
+# 3. Ask a few questions
+uv run python -m benchmark.basic_runner phia ingested-sample200-20240302 \
+    --target-type mirobody --limit 5 -p 1
 ```
 
-Use the HTTP address actually exposed by your deployment; if it publishes port
-18060, use `http://localhost:18060`. A Docker-only database address in its config
-may not be reachable from a runner on the host. Seeding checks indicator searchability
-and reports missing embeddings before you start the evaluation.
+Running the ingester again writes nothing new. The model behind `--target-type mirobody` is configured in the deployment, not here.
 
-These three cases check the connection and scoring; they do not cover all five
-ESL-Bench dimensions or establish a benchmark score. For a larger run, seed every
-user referenced by the selected cases. To compare with a model using retrieval
-tools, keep the same dataset and IDs and use `--target-type llm_api` with
-`--target-model`. The model behind `--target-type mirobody` is configured in that
-deployment. To launch runs in the Web UI, start `uv run python -m web` from this
-configured shell, then select the same case IDs.
+ESL-Bench's `seed_mirobody` still writes the database tables older mirobody versions had
+(`th_series_data`, `th_files`), which current mirobody has retired, and its accounts have no
+password, so the `mirobody` target cannot sign in as them. Porting it to the HTTP API is pending.
 
 ### The file-upload demo
+
+This demo seeds with `seed_mirobody`, so it waits on the port described above.
 
 `labreport` renders one of the synthetic user's lab panels as a PDF, so mirobody's ingest path has
 something real to chew on. Hold that panel back when seeding and the upload contributes data the
@@ -480,8 +472,13 @@ The data is CC BY-NC 4.0 and is not shipped here; `prepare_data` downloads 12 fi
 
 ```bash
 uv run python -m generator.phia.prepare_data
-uv run python -m benchmark.basic_runner phia sample200-20240302 --target-model gpt-5.4-mini --limit 3
+uv run python -m benchmark.basic_runner phia sample200-20240302 --target-type llm_api --target-model gpt-5.4-mini --limit 3
 ```
+
+`ingested-objective-verified-20240302` and `ingested-sample200-20240302` ask the same questions of
+a mirobody deployment holding the data instead: each user's profile, daily summary and workouts
+written as readings under plain English names, the question alone in the prompt, "today" pinned
+to the user's last day. See [Evaluate your own mirobody deployment](#evaluate-your-own-mirobody-deployment).
 
 ### WearableQA — multiple choice over real users' wearable records
 
@@ -491,7 +488,7 @@ Prompts are long — median about 86k characters — so the model needs roughly 
 
 ```bash
 uv run python -m generator.wearableqa.prepare_data
-uv run python -m benchmark.basic_runner wearableqa sample160-20260903 --target-model gpt-5.4-mini --limit 3
+uv run python -m benchmark.basic_runner wearableqa sample160-20260903 --target-type llm_api --target-model gpt-5.4-mini --limit 3
 ```
 
 ### Add a new benchmark
@@ -579,7 +576,7 @@ uv run python -m benchmark.basic_runner <benchmark> <dataset> [options]
   --user-model MODEL      # the model playing the virtual user (auto-mode datasets only)
   --eval-model MODEL      # the model doing the judging (rule-scored answers ignore it)
   --system-prompt TEXT    # override the target's system prompt
-  --target-override K=V   # override an editable target field, e.g. agent=Deep
+  --target-override K=V   # override an editable target field, e.g. thinking_level=high
   --limit N               # Max cases to run
   --ids id1,id2           # Run specific case IDs
   -p, --parallel N        # Concurrency (default: 0 = unlimited)
@@ -677,14 +674,13 @@ also accept their corresponding `<PROVIDER>_BASE_URL` environment variable.
 
 ### mirobody deployment settings
 
-These identify the deployment to seed and evaluate. Set them before starting the
-runner or Web UI. If the deployment uses encrypted configuration, provide its
-`CONFIG_ENCRYPTION_KEY` through the evaluation process's environment too.
+These identify the deployment to put data into and evaluate. Set them before starting the
+runner or Web UI.
 
 | Variable | When needed | Description |
 |---|---|---|
-| `MIROBODY_CONFIG` | Recommended for `--target-type mirobody` | Absolute path to the deployment's config file, with database and Redis addresses reachable from this process |
-| `MIROBODY_BASE_URL` | Set to the deployment's URL | Defaults to `http://localhost:18080`; use the actual exposed port |
+| `MIROBODY_BASE_URL` | Set to the deployment's URL | Defaults to `http://localhost:18080`; use the actual exposed port. The ingesters and the `mirobody` target both read it |
+| `MIROBODY_CONFIG` | ESL-Bench's `seed_mirobody` only | Absolute path to the deployment's config file, with database and Redis addresses reachable from this process |
 | `MIROBODY_TIMEOUT` | Optional | Per-chat-request timeout in seconds; unset uses `AGENT_LLM_TIMEOUT` (default 840). A request may contain many model and tool calls |
 | `MIROBODY_PROVIDER` | Optional | Select a provider configured on the mirobody server; empty uses the deployment's default |
 

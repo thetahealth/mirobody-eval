@@ -70,6 +70,10 @@ FILES = {
 FULL = f"objective-verified-{QUESTION_DATE}"
 SAMPLE = f"sample200-{QUESTION_DATE}"
 SAMPLE_PER_USER = 50
+#: The same questions with the data in a mirobody deployment instead of the prompt
+#: (`generator.phia.ingest_mirobody` puts it there).
+INGESTED_FULL = f"ingested-{FULL}"
+INGESTED_SAMPLE = f"ingested-{SAMPLE}"
 
 VERIFIED_ROWS = Path(__file__).with_name("verified_rows.json")
 PROFILE_COLUMNS = ("age", "gender", "weight_kg", "height_cm")
@@ -95,6 +99,14 @@ Question: {question}
 
 Work it out from the data above. End your reply with one line "ANSWER: <answer>", giving a number \
 to two decimal places, or the activity name if the question asks for one."""
+
+#: The question alone: the data is in the deployment, and "today" is pinned by the target's `as_of`.
+INGESTED_PROMPT = """\
+{question}
+
+Use my health records. Read "the last N days" as the N days ending today. End your reply with one \
+line "ANSWER: <answer>", giving a number to two decimal places, or the activity name if the question \
+asks for one."""
 
 
 def source_dir() -> Path:
@@ -169,6 +181,24 @@ def _answer_type(label: str) -> str:
         return "text"
 
 
+def mirobody_account(user: int) -> str:
+    """The deployment account holding one PHIA user, tied to the source commit."""
+    return f"phia-{BATCH}-u{user}@mirobody-eval.test"
+
+
+def ingested(case: dict, user: int, today: str) -> dict:
+    """*case* with the data taken out of the prompt and the account and day it is asked on."""
+    question = case["description"]
+    return {
+        **case,
+        "user": {
+            "type": "manual",
+            "strict_inputs": [INGESTED_PROMPT.format(question=question)],
+            "target_overrides": {"mirobody": {"user_email": mirobody_account(user), "as_of": today}},
+        },
+    }
+
+
 def build_cases(src: Path) -> list[dict]:
     """One case per kept question, in persona order and then the order of the paper's file."""
     verified = json.loads(VERIFIED_ROWS.read_text(encoding="utf-8"))
@@ -204,9 +234,29 @@ def sample(cases: list[dict]) -> list[dict]:
     return out
 
 
-def write_banks(cases: list[dict]) -> None:
+def todays(src: Path) -> dict[int, str]:
+    """Each user's "today": the last date of the record, the day all of that user's questions are asked on."""
+    return {
+        user: user_context(
+            _read_csv(src / f"synthetic_wearable_users/summary_df_{user}.csv"),
+            _read_csv(src / f"synthetic_wearable_users/exercise_df_{user}.csv"),
+        )["today"]
+        for user in PERSONAS.values()
+    }
+
+
+def banks(cases: list[dict], today: dict[int, str]) -> dict[str, list[dict]]:
+    """Every dataset: the baseline pair, and the same questions asked of an ingested deployment."""
+    def user_of(case: dict) -> int:
+        return int(next(t for t in case["tags"] if t.startswith("user:"))[5:])
+
+    moved = [ingested(c, user_of(c), today[user_of(c)]) for c in cases]
+    return {FULL: cases, SAMPLE: sample(cases), INGESTED_FULL: moved, INGESTED_SAMPLE: sample(moved)}
+
+
+def write_banks(cases: list[dict], today: dict[int, str]) -> None:
     bank_dir().mkdir(parents=True, exist_ok=True)
-    for name, rows in ((FULL, cases), (SAMPLE, sample(cases))):
+    for name, rows in banks(cases, today).items():
         path = bank_dir() / f"{name}.jsonl"
         with path.open("w", encoding="utf-8") as f:
             for c in rows:
@@ -215,7 +265,7 @@ def write_banks(cases: list[dict]) -> None:
 
 
 def ready() -> bool:
-    return all((bank_dir() / f"{name}.jsonl").is_file() for name in (FULL, SAMPLE))
+    return all((bank_dir() / f"{name}.jsonl").is_file() for name in (FULL, SAMPLE, INGESTED_FULL, INGESTED_SAMPLE))
 
 
 def missing_users(benchmark: str, dataset: str) -> list[str]:
@@ -234,7 +284,7 @@ def main() -> None:
         print(f"[phia] bank already prepared in {bank_dir()}")
         return
     fetch(force=args.force)
-    write_banks(build_cases(source_dir()))
+    write_banks(build_cases(source_dir()), todays(source_dir()))
 
 
 if __name__ == "__main__":

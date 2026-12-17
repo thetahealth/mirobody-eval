@@ -76,7 +76,7 @@ uv run python -m benchmark.basic_runner wearableqa sample160-20260903 --target-m
 | `--user-model` | Model playing the virtual user (auto-mode datasets only) |
 | `--eval-model` | Judge model, overriding the case's `model` / `judge_model` / `extractor_model`; rule-only graders are unaffected |
 | `--system-prompt` | Target system prompt (only where the suite leaves it editable) |
-| `--target-override KEY=VALUE` | Set any other target field the suite leaves editable (e.g. `agent=Mix`) |
+| `--target-override KEY=VALUE` | Set any other target field the suite leaves editable (e.g. `thinking_level=high`) |
 | `--resume` | Resume the last unfinished run from its checkpoint |
 | `--limit N` | Run only the first N cases |
 | `--ids x,y,z` | Specify case IDs |

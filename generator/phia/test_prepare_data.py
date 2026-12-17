@@ -83,3 +83,17 @@ def test_verified_rows_cover_the_published_counts():
         "health_behavior": 681, "sedentary_sleeper": 645, "inactive_insomniacs": 730, "active_achiver": 653,
     }
     assert all(v["user"] == pd_.PERSONAS[p] for p, v in rows.items())
+
+
+def test_ingested_case_asks_the_question_alone_as_the_users_account_on_its_day(src):
+    today = pd_.todays(src)
+    assert today == {7: "2023-10-04"}  # the last date of either table
+    banks = pd_.banks(pd_.build_cases(src), today)
+    plain, moved = banks[pd_.FULL][0], banks[pd_.INGESTED_FULL][0]
+    assert moved["id"] == plain["id"] and moved["eval"] == plain["eval"]
+    sent = moved["user"]["strict_inputs"][0]
+    assert sent.startswith("How far did I run yesterday?\n\n") and "```csv" not in sent and "ANSWER:" in sent
+    assert moved["user"]["target_overrides"] == {
+        "mirobody": {"user_email": f"phia-{pd_.BATCH}-u7@mirobody-eval.test", "as_of": "2023-10-04"}
+    }
+    assert [c["id"] for c in banks[pd_.INGESTED_SAMPLE]] == [c["id"] for c in banks[pd_.SAMPLE]]
