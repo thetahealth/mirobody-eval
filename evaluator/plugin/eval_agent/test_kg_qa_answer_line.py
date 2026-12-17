@@ -33,6 +33,9 @@ _BANK = Path(__file__).resolve().parents[3] / "benchmark" / "data" / "eslbench" 
         ("ANSWER: 30\nOn reflection there is no answer.\nANSWER:", ""),
         ("ANSWER:\n36", ""),
         ("The ANSWER: field is described below.", None),
+        ("Reasoning.\n\n**ANSWER: J**", "J"),
+        ("Reasoning.\n**ANSWER:** 36.50", "36.50"),
+        ("__Answer: B__", "B"),
     ],
 )
 def test_extract_answer_line(text, expected):

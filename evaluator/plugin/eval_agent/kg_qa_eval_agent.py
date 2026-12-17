@@ -42,7 +42,12 @@ class JudgeUnavailable(RuntimeError):
 
 # One ANSWER: line, read to the end of that line only — an empty `ANSWER:` stays empty instead of
 # borrowing whatever is written on the next line.
-_ANSWER_LINE_RE = re.compile(r"^[ \t]*ANSWER[ \t]*:[ \t]*([^\r\n]*)", re.MULTILINE | re.IGNORECASE)
+# Markdown emphasis around the line is formatting, not part of the answer: `**ANSWER: J**` and
+# `**ANSWER:** J` answer J. mirobody bolds its final line, and the stricter pattern read those
+# replies as having no answer line at all.
+_ANSWER_LINE_RE = re.compile(
+    r"^[ \t]*[*_]*[ \t]*ANSWER[ \t]*[*_]*[ \t]*:[ \t]*[*_]*[ \t]*([^\r\n]*)", re.MULTILINE | re.IGNORECASE
+)
 
 
 def _extract_answer_line(text: str) -> Optional[str]:
@@ -52,7 +57,7 @@ def _extract_answer_line(text: str) -> Optional[str]:
     An explicitly empty final line is returned as "" and is not replaced by an earlier one.
     """
     lines = _ANSWER_LINE_RE.findall(text)
-    return lines[-1].strip() if lines else None
+    return lines[-1].strip().rstrip("*_").strip() if lines else None
 
 
 def _word_boundary_match(pattern: str, text: str) -> bool:
