@@ -100,7 +100,7 @@ class MirobodyTargetAgent(AbstractTargetAgent, name="mirobody", params_model=Mir
         "features": ["Self-hosted", "mirobody", "SSE"],
     }
     _cost_meta = {
-        # 部署侧自己调模型，token 成本不经本进程。
+        # 部署侧自己调模型，账单不经本进程；实际用量从每轮的 `usage` 块读回，见 `cost`。
         "est_input_tokens": 0,
         "est_output_tokens": 0,
     }
@@ -124,7 +124,10 @@ class MirobodyTargetAgent(AbstractTargetAgent, name="mirobody", params_model=Mir
         self._token: Optional[str] = None
         self._tools_used: list[str] = []
 
+        # 部署每轮结束发一个 `usage` 块（LangChain usage_metadata 的字段：input_tokens 已含缓存读，
+        # input_token_details.cache_read 单列）。逐轮累加进报告的 target 成本，键是部署报的模型名。
         self._cost = UsageMetadata(input_tokens=0, output_tokens=0, total_tokens=0)
+        self.model = "mirobody"
 
         # 预加载历史（history 不经过对话循环，直接作为上下文回放）
         self._history_messages: list[dict[str, str]] = []
@@ -221,6 +224,8 @@ class MirobodyTargetAgent(AbstractTargetAgent, name="mirobody", params_model=Mir
                         asked = str(((block.get("args") or {}).get("question")) or "")
                     elif kind == "error":
                         error = str(block.get("message") or block.get("error") or block)
+                    elif kind == "usage":
+                        self._add_usage(block)
                     elif kind == "end":
                         finish = block.get("finish_reason")
                         break
@@ -231,6 +236,21 @@ class MirobodyTargetAgent(AbstractTargetAgent, name="mirobody", params_model=Mir
         if error:
             logger.warning("[mirobody] 回复中带错误块，仍采用已收到的文本: %s", error)
         return text
+
+    def _add_usage(self, block: dict) -> None:
+        """One turn's `usage` block into the case's running total."""
+        from evaluator.utils.llm import accumulate_usage
+
+        usage = UsageMetadata(
+            input_tokens=int(block.get("input_tokens") or 0),
+            output_tokens=int(block.get("output_tokens") or 0),
+            total_tokens=int(block.get("total_tokens") or 0),
+        )
+        cache_read = int((block.get("input_token_details") or {}).get("cache_read") or 0)
+        if cache_read:
+            usage["input_token_details"] = {"cache_read": cache_read}
+        self.model = str(block.get("model") or self.model)
+        self._cost = accumulate_usage(self._cost, {self.model: usage})
 
     # ---------------- 主流程 ----------------
 
