@@ -151,9 +151,13 @@ async def test_a_reading_missing_without_a_refusal_fails_the_check(deployment):
     assert not held.ok and held.refused == [] and len(held.missing) == 1
 
 
+_LAST: dict = {}
+
+
 async def _ask(url: str, monkeypatch, **cfg) -> tuple[str, list]:
     monkeypatch.setenv("MIROBODY_BASE_URL", url)
     agent = MirobodyTargetAgent(MirobodyTargetInfo(type="mirobody", **cfg))
+    _LAST["agent"] = agent
     reaction = await agent._generate_next_reaction(TestAgentAction(type="semantic", semantic_content="How many steps?"))
     return reaction.message_list[0]["content"], reaction.tool_calls
 
@@ -166,6 +170,8 @@ async def test_target_logs_in_sends_as_of_and_reads_text_and_tool_calls(deployme
         {"type": "tool_call", "id": "c1", "name": "query_health_indicators", "args": {}},
         {"type": "text", "text": "You walked 8,859 steps.\n"},
         {"type": "text", "text": "ANSWER: 8859"},
+        {"type": "usage", "model": "arm-chat", "input_tokens": 1200, "output_tokens": 80, "total_tokens": 1280,
+         "input_token_details": {"cache_read": 1000}},
         {"type": "end", "finish_reason": "stop"},
     ]
     text, tools = await _ask(url, monkeypatch, user_email="u@x.test", as_of="2024-05-16")
@@ -174,6 +180,10 @@ async def test_target_logs_in_sends_as_of_and_reads_text_and_tool_calls(deployme
     sent = fake.chats[0]
     assert sent["user"] == "u@x.test" and sent["as_of"] == "2024-05-16" and sent["question"] == "How many steps?"
     assert "agent" not in sent  # the deployment refuses unknown fields
+    agent = _LAST["agent"]
+    assert agent.model == "arm-chat"
+    assert agent.cost["input_tokens"] == 1200 and agent.cost["output_tokens"] == 80
+    assert agent.cost["input_token_details"]["cache_read"] == 1000
 
 
 async def test_target_reports_a_refused_turn(deployment, monkeypatch):
