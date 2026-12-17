@@ -310,14 +310,16 @@ async def do_execute(
 
     # ---- 2. 创建模型实例（需要传 model_kwargs 所以用 init_chat_model） ----
 
-    # 设置 HTTP 级别超时（单次请求），触发 httpx.TimeoutException 后
-    # OpenAI 客户端会自动重试（默认 max_retries=2），避免 API 挂起时只能等 asyncio 兜底
+    # 单次 HTTP 请求的超时就是整个预算。这里曾经是 min(timeout, 180)：生成本身要 210–265 秒的
+    # 请求（WearableQA 手算相关系数、32k 输出）每次都在 180 秒被掐断，客户端再自动重试两次
+    # （max_retries=2），同一题付三次钱、一次也答不完，最后落成未判成。挂起的端点仍由下面的
+    # asyncio.wait_for(timeout) 兜住，所以不需要更短的单次上限。
     if timeout is None:
         from evaluator.utils.config import get_agent_llm_timeout
 
         timeout = get_agent_llm_timeout()
 
-    http_timeout = min(timeout, 180)  # 单次 HTTP 请求最长 180s，超时后触发客户端重试
+    http_timeout = timeout
 
     # 构建 init_chat_model 参数
     init_kwargs = {

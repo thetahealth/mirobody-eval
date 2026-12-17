@@ -23,6 +23,7 @@ Versions are git tags on `main` (`0.1.0`, `0.2.0`, …). Each entry links the pu
 
 ### Grading
 
+- `llm_api` targets: one request may now take the whole `AGENT_LLM_TIMEOUT` budget (default 840 s). It was capped at 180 s, below which a slow but working generation was cut off and retried twice by the client: on WearableQA's correlation questions (one reply of about 32k tokens, 210–265 s) that was three paid generations and an ungraded case every time.
 - MedCalc: each case's `output_type` now follows the Calculator ID, as MedCalc-Bench's `evaluation/evaluate.py` does, not the CSV's `Output Type` column; the two disagree on calculators 8, 16, 24 and 49, and 18 cases in `full.jsonl` failed even on their exact ground truth ([#58](https://github.com/thetahealth/mirobody-eval/pull/58)).
 - `kg_qa` boolean questions whose expected value is stored as `1.0`, `1` or `True` are no longer graded as if the answer were false ([#59](https://github.com/thetahealth/mirobody-eval/pull/59)).
 - Eval-only runs no longer put a case's `history` into the graded turns as well as into `TestCase.history`, which repeated it in HealthBench, hallucination and dialogue-quality judging and leaked planted distractor turns into `kg_qa` replies ([#60](https://github.com/thetahealth/mirobody-eval/pull/60)).
