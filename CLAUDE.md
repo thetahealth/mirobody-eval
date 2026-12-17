@@ -18,6 +18,8 @@ export MIROBODY_BASE_URL=http://localhost:18080
 uv run python -m generator.phia.prepare_data
 uv run python -m generator.phia.ingest_mirobody          # 4 accounts, read back and checked
 uv run python -m benchmark.basic_runner phia ingested-sample200-20240302 --target-type mirobody --limit 5 -p 1
+uv run python -m generator.wearableqa.prepare_data
+uv run python -m generator.wearableqa.ingest_mirobody --dataset ingested-sample160-20260903   # 147 accounts, ~640k readings
 # ESL-Bench's seed_mirobody still writes tables current mirobody retired; not yet ported to the HTTP API.
 
 # Run benchmarks

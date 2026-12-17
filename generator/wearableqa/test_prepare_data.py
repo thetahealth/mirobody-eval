@@ -42,3 +42,16 @@ def test_sample_takes_each_type_evenly(monkeypatch):
     cases = [wq.to_case(_row(i, "a")) for i in range(6)] + [wq.to_case(_row(i, "b")) for i in range(6, 7)]
     picked = [c["id"] for c in wq.sample(cases)]
     assert picked == ["Pop_user_0_2024-01-01", "Pop_user_3_2024-01-01", "Pop_user_6_2024-01-01"]
+
+
+def test_ingested_case_asks_without_the_data_as_the_account_holding_it():
+    from generator.wearableqa.test_mirobody_records import ROW, STRUCTURED
+
+    row = {**_row(1), "id": ROW["id"], "question": ROW["question"]}
+    case = wq.ingested_case(row, STRUCTURED)
+    plain = wq.to_case(row)
+    assert case["id"] == plain["id"] and case["eval"] == plain["eval"] and case["tags"] == plain["tags"]
+    sent = case["user"]["strict_inputs"][0]
+    assert "Steps=8859" not in sent and "is RHR rising?" in sent and sent.endswith(wq.ANSWER_INSTRUCTION)
+    target = case["user"]["target_overrides"]["mirobody"]
+    assert target["as_of"] == "2024-05-16" and target["user_email"].startswith(f"wqa-{wq.BATCH}-")

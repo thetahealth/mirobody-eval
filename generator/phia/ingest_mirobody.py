@@ -6,7 +6,8 @@ The `ingested-*` datasets ask the same questions as the baseline ones without th
 prompt: the data is in the deployment, and the agent has to find it with its own tools. This
 script creates one account per PHIA user and writes that user's profile, daily summary and
 workout log through `POST /api/data`, then reads everything back and refuses to finish unless
-the deployment holds exactly what was written and its catalogue lookup (the read authority
+the deployment holds exactly what was written (less any reading it refused as out of range, which
+is listed; none of PHIA's are) and its catalogue lookup (the read authority
 behind `query_health_indicators`) finds every indicator under the name it was written with.
 
 One account per user is enough here: all of a user's questions share one "today", the last date

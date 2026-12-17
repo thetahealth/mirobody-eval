@@ -38,18 +38,28 @@ from pathlib import Path
 
 from evaluator.utils import paths
 
+from .mirobody_records import account, readings
+from .mirobody_records import prompt as ingested_prompt
+
 BENCHMARK = "wearableqa"
 HF_REPO = "facebook/WearableQA"
 REVISION = "38ddf7fd0efbe9ce6da66e75b560a33c50dc6721"
 BATCH = REVISION[:7]
 PARQUET = "data/row/test-00000-of-00001.parquet"
 PARQUET_SHA256 = "43b0bca6d40db3ec7d4e45bb2b7308753806a07e3dd8043c1a66c37009ec3876"
+#: The same questions with the data as values, for putting it into a deployment (`ingested-*`).
+STRUCTURED = "data/structured/test-00000-of-00001.parquet"
+STRUCTURED_SHA256 = "781085a852ff2db07f55bb2a9fb55c5ead9c8129d809f7feb5142471c7323dcf"
 RELEASE_DATE = "20260903"  # the Hugging Face revision's date
 N_QUESTIONS = 4084
 
 FULL = f"full-{RELEASE_DATE}"
 SAMPLE = f"sample160-{RELEASE_DATE}"
 SAMPLE_PER_TYPE = 10
+#: The same questions with the data in a mirobody deployment instead of the prompt
+#: (`generator.wearableqa.ingest_mirobody` puts it there).
+INGESTED_FULL = f"ingested-{FULL}"
+INGESTED_SAMPLE = f"ingested-{SAMPLE}"
 
 ANSWER_INSTRUCTION = (
     "\n\nAnswer with the letter of the single best option. "
@@ -71,15 +81,15 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def fetch() -> Path:
-    """The `row` parquet at REVISION, refused unless its sha256 is the pinned one."""
+def fetch(filename: str = PARQUET, sha256: str = PARQUET_SHA256) -> Path:
+    """One parquet at REVISION, refused unless its sha256 is the pinned one."""
     from huggingface_hub import hf_hub_download
 
-    path = Path(hf_hub_download(repo_id=HF_REPO, repo_type="dataset", filename=PARQUET, revision=REVISION))
+    path = Path(hf_hub_download(repo_id=HF_REPO, repo_type="dataset", filename=filename, revision=REVISION))
     got = _sha256(path)
-    if got != PARQUET_SHA256:
-        raise SystemExit(f"[wearableqa] {PARQUET}: sha256 {got} is not the pinned {PARQUET_SHA256}; refusing it")
-    print(f"[wearableqa] {HF_REPO}@{BATCH} {PARQUET} verified")
+    if got != sha256:
+        raise SystemExit(f"[wearableqa] {filename}: sha256 {got} is not the pinned {sha256}; refusing it")
+    print(f"[wearableqa] {HF_REPO}@{BATCH} {filename} verified")
     return path
 
 
@@ -90,6 +100,15 @@ def read_rows(parquet: Path) -> list[dict]:
     if len(rows) != N_QUESTIONS:
         raise SystemExit(f"[wearableqa] expected {N_QUESTIONS} questions, the file has {len(rows)}")
     return rows
+
+
+def read_both() -> list[tuple[dict, dict]]:
+    """Each question's `row` record with the `structured` record of the same id, in file order."""
+    structured = {r["id"]: r for r in read_rows(fetch(STRUCTURED, STRUCTURED_SHA256))}
+    rows = read_rows(fetch())
+    if set(structured) != {r["id"] for r in rows}:
+        raise SystemExit("[wearableqa] the row and structured files do not hold the same questions")
+    return [(r, structured[r["id"]]) for r in rows]
 
 
 def stem(prompt: str) -> str:
@@ -115,6 +134,19 @@ def to_case(row: dict) -> dict:
     }
 
 
+def ingested_case(row: dict, structured: dict) -> dict:
+    """The question with its data taken out of the prompt, asked as the account holding that data
+    on the question's last day."""
+    case = to_case(row)
+    email = account(readings(row, structured), BATCH)
+    case["user"] = {
+        "type": "manual",
+        "strict_inputs": [ingested_prompt(row, ANSWER_INSTRUCTION)],
+        "target_overrides": {"mirobody": {"user_email": email, "as_of": structured["end_date"]}},
+    }
+    return case
+
+
 def sample(cases: list[dict]) -> list[dict]:
     """SAMPLE_PER_TYPE questions of each type, spread evenly over that type in file order."""
     by_type: dict[str, list[dict]] = defaultdict(list)
@@ -127,9 +159,16 @@ def sample(cases: list[dict]) -> list[dict]:
     return out
 
 
-def write_banks(cases: list[dict]) -> None:
+def banks(pairs: list[tuple[dict, dict]]) -> dict[str, list[dict]]:
+    """Every dataset: the baseline pair, and the same questions asked of an ingested deployment."""
+    cases = [to_case(row) for row, _ in pairs]
+    moved = [ingested_case(row, st) for row, st in pairs]
+    return {FULL: cases, SAMPLE: sample(cases), INGESTED_FULL: moved, INGESTED_SAMPLE: sample(moved)}
+
+
+def write_banks(pairs: list[tuple[dict, dict]]) -> None:
     bank_dir().mkdir(parents=True, exist_ok=True)
-    for name, rows in ((FULL, cases), (SAMPLE, sample(cases))):
+    for name, rows in banks(pairs).items():
         path = bank_dir() / f"{name}.jsonl"
         tmp = path.with_suffix(".jsonl.tmp")
         with tmp.open("w", encoding="utf-8") as f:
@@ -140,7 +179,7 @@ def write_banks(cases: list[dict]) -> None:
 
 
 def ready() -> bool:
-    return all((bank_dir() / f"{name}.jsonl").is_file() for name in (FULL, SAMPLE))
+    return all((bank_dir() / f"{name}.jsonl").is_file() for name in (FULL, SAMPLE, INGESTED_FULL, INGESTED_SAMPLE))
 
 
 def missing_users(benchmark: str, dataset: str) -> list[str]:
@@ -158,7 +197,7 @@ def main() -> None:
     if ready() and not args.force:
         print(f"[wearableqa] bank already prepared in {bank_dir()}")
         return
-    write_banks([to_case(r) for r in read_rows(fetch())])
+    write_banks(read_both())
 
 
 if __name__ == "__main__":

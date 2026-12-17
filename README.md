@@ -144,9 +144,9 @@ registers without a code), and `EVAL_AS_OF_ENABLED=true`, which lets each questi
 agent's "today" to the day the benchmark asks it on; without it the deployment refuses the
 question instead of answering against the real clock.
 
-PHIA publishes `ingested-*` datasets for this: the same questions as the baseline datasets with
-the data taken out of the prompt and put into the deployment, so the agent has to find it with
-its own tools. Their scores are not comparable with the paper's.
+PHIA and WearableQA each publish an `ingested-*` dataset for this: the same questions as the
+baseline datasets with the data taken out of the prompt and put into the deployment, so the
+agent has to find it with its own tools. Their scores are not comparable with the papers'.
 
 ```bash
 # 1. Point to your deployment; use the HTTP address it actually exposes
@@ -154,7 +154,8 @@ export MIROBODY_BASE_URL=http://localhost:18080
 
 # 2. Build the question banks, then put the four PHIA users into the deployment.
 #    The ingester reads every account back and exits non-zero unless the deployment
-#    holds exactly what was written and finds every indicator by its name.
+#    holds exactly what was written (less any reading it refused as out of range,
+#    which it lists) and finds every indicator by its name.
 uv run python -m generator.phia.prepare_data
 uv run python -m generator.phia.ingest_mirobody
 
@@ -163,7 +164,10 @@ uv run python -m benchmark.basic_runner phia ingested-sample200-20240302 \
     --target-type mirobody --limit 5 -p 1
 ```
 
-Running the ingester again writes nothing new. The model behind `--target-type mirobody` is configured in the deployment, not here.
+WearableQA works the same way with `generator.wearableqa.ingest_mirobody --dataset
+ingested-sample160-20260903`: one account per distinct set of readings a question shows, about
+640,000 readings in 147 accounts for the 160-question sample. Running either ingester again writes nothing new.
+The model behind `--target-type mirobody` is configured in the deployment, not here.
 
 ESL-Bench's `seed_mirobody` still writes the database tables older mirobody versions had
 (`th_series_data`, `th_files`), which current mirobody has retired, and its accounts have no
@@ -490,6 +494,12 @@ Prompts are long — median about 86k characters — so the model needs roughly 
 uv run python -m generator.wearableqa.prepare_data
 uv run python -m benchmark.basic_runner wearableqa sample160-20260903 --target-type llm_api --target-model gpt-5.4-mini --limit 3
 ```
+
+`ingested-full-20260903` and `ingested-sample160-20260903` ask the same questions of a mirobody
+deployment holding the data instead: exactly the cells each prompt shows (the release hides
+metrics per question), valued at full precision from the release's `structured` rendering, with
+the profile and blood panel; the prompt keeps the cohort percentiles, the question and the options,
+and "today" is pinned to the question's last day. See [Evaluate your own mirobody deployment](#evaluate-your-own-mirobody-deployment).
 
 ### Add a new benchmark
 

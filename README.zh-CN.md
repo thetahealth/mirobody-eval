@@ -135,15 +135,16 @@ mirobody-eval 像任何客户端一样通过 HTTP API 访问 [mirobody](https://
 不配置邮件（这样注册地址不需要验证码），并设置 `EVAL_AS_OF_ENABLED=true`：它让每道题把智能体的
 「今天」固定在基准提问的那一天；不开的话部署会拒绝这道题，而不是按真实日期作答。
 
-PHIA 提供 `ingested-*` 数据集：题目与基线数据集相同，但数据从提问里拿掉、灌进部署，
-智能体要用自己的工具去查。这类分数不能和论文比。
+PHIA 和 WearableQA 各自提供 `ingested-*` 数据集：题目与基线数据集相同，但数据从提问里拿掉、
+灌进部署，智能体要用自己的工具去查。这类分数不能和论文比。
 
 ```bash
 # 1. 指向自己的部署；填部署实际暴露的 HTTP 地址
 export MIROBODY_BASE_URL=http://localhost:18080
 
 # 2. 生成题库，再把 PHIA 的四个用户灌进部署。
-#    灌完会逐个账号读回核对：部署里的数据必须与写入的完全一致、每个指标都能按名字查到，否则非零退出。
+#    灌完会逐个账号读回核对：除部署明确判为超范围而拒收的读数（会列出来）外，必须与写入的完全一致、
+#    每个指标都能按名字查到，否则非零退出。
 uv run python -m generator.phia.prepare_data
 uv run python -m generator.phia.ingest_mirobody
 
@@ -152,7 +153,9 @@ uv run python -m benchmark.basic_runner phia ingested-sample200-20240302 \
     --target-type mirobody --limit 5 -p 1
 ```
 
-灌库脚本重复运行不会重复写入。`--target-type mirobody` 背后的模型由部署自身配置，不在这里指定。
+WearableQA 用法相同：`generator.wearableqa.ingest_mirobody --dataset ingested-sample160-20260903`，
+每组不同的读数一个账号，160 道抽样共 147 个账号、约 64 万条读数。两个灌库脚本重复运行都不会重复写入。
+`--target-type mirobody` 背后的模型由部署自身配置，不在这里指定。
 
 ESL-Bench 的 `seed_mirobody` 仍在写旧版 mirobody 的数据库表（`th_series_data`、`th_files`），
 当前 mirobody 已经停用这些表；它建的账号也没有密码，`mirobody` 被测系统无法以这些账号登录。
@@ -458,6 +461,11 @@ Meta 的 WearableQA（[arXiv:2609.05405](https://arxiv.org/abs/2609.05405)）：
 uv run python -m generator.wearableqa.prepare_data
 uv run python -m benchmark.basic_runner wearableqa sample160-20260903 --target-type llm_api --target-model gpt-5.4-mini --limit 3
 ```
+
+`ingested-full-20260903` 和 `ingested-sample160-20260903` 是同一批题改问持有数据的 mirobody 部署：
+只灌每道题提示词里显示的那些格子（原数据按题隐藏了部分指标），数值取发布方 `structured` 版本的全精度值，
+再加基本信息和血检；提问里保留人群分位数、题目和选项，「今天」固定为该题的最后一天。
+见[评测你自己的 mirobody 部署](#评测你自己的-mirobody-部署)。
 
 ### 新增一个基准
 
