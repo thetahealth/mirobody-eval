@@ -129,46 +129,38 @@ uv run python -m benchmark.basic_runner healthbench sample \
 
 ## 评测你自己的 mirobody 部署
 
-先准备一个运行中的 [mirobody](https://github.com/thetahealth/mirobody) 部署，并确保
-评测进程能访问它的 Postgres 和 Redis。部署已有的演示数据可能属于其他用户，
-评测前仍需灌入所选题目对应的用户。
+mirobody-eval 像任何客户端一样通过 HTTP API 访问 [mirobody](https://github.com/thetahealth/mirobody)
+部署：用 `POST /password/register` 为每个合成用户建一个账号，用 `POST /api/data` 写入该用户的读数，
+再通过 `POST /api/chat` 提问。评测侧不需要连数据库，也不需要安装引擎。部署需要有可用的对话 provider、
+不配置邮件（这样注册地址不需要验证码），并设置 `EVAL_AS_OF_ENABLED=true`：它让每道题把智能体的
+「今天」固定在基准提问的那一天；不开的话部署会拒绝这道题，而不是按真实日期作答。
 
-在 mirobody-eval 仓库目录中，按快速开始配置评测用的 LLM key。mirobody 部署自身
-需要可用的对话和 embedding provider，评测进程需使用同一部署的 JWT 配置。
-如果配置文件经过加密，seeder 和 runner 也需要该部署的 `CONFIG_ENCRYPTION_KEY`。
-先安装可选依赖，再灌数据（此依赖要求 Python 3.12+）：
+PHIA 提供 `ingested-*` 数据集：题目与基线数据集相同，但数据从提问里拿掉、灌进部署，
+智能体要用自己的工具去查。这类分数不能和论文比。
 
 ```bash
-# 1. 安装引擎集成依赖
-uv sync --extra mirobody --python 3.12
-
-# 2. 准备要跑的数据集用到的用户
-uv run python -m generator.eslbench.prepare_data --dataset sample200-20260430-with-answers
-
-# 3. 指向自己的部署；把路径和地址替换为实际配置
-export MIROBODY_CONFIG=/绝对路径/到/你的/mirobody/config.localdb.yaml
+# 1. 指向自己的部署；填部署实际暴露的 HTTP 地址
 export MIROBODY_BASE_URL=http://localhost:18080
 
-# 4. 灌入接下来要评测的用户
-uv run python -m generator.eslbench.seed_mirobody --users user5086@demo
+# 2. 生成题库，再把 PHIA 的四个用户灌进部署。
+#    灌完会逐个账号读回核对：部署里的数据必须与写入的完全一致、每个指标都能按名字查到，否则非零退出。
+uv run python -m generator.phia.prepare_data
+uv run python -m generator.phia.ingest_mirobody
 
-# 5. 首次只跑该用户的指定题目；--limit 本身不会按用户筛选
-uv run python -m benchmark.basic_runner eslbench sample200-20260430-with-answers \
-    --target-type mirobody \
-    --ids user5086_AT_demo_Q001,user5086_AT_demo_Q087,user5086_AT_demo_Q067 -p 1
+# 3. 先问几道题
+uv run python -m benchmark.basic_runner phia ingested-sample200-20240302 \
+    --target-type mirobody --limit 5 -p 1
 ```
 
-HTTP 地址以部署实际暴露的地址为准；如果端口是 18060，就填
-`http://localhost:18060`。配置中的 Docker 容器内数据库地址未必能从宿主机访问。
-灌入完成后 seeder 会检查指标的可检索性，有缺失向量会先报错。
+灌库脚本重复运行不会重复写入。`--target-type mirobody` 背后的模型由部署自身配置，不在这里指定。
 
-这三题用于确认连接和判分流程，不覆盖 ESL-Bench 的全部五个维度，也不能作为完整
-基准成绩。扩大评测前，请先灌入所选题目涉及的全部用户。要与使用检索工具的纯模型
-对比，保留相同数据集和 ID，改用 `--target-type llm_api` 并填写 `--target-model`。
-`--target-type mirobody` 背后的模型由部署自身配置。要从 Web UI 发起评测，
-在上述已配置的终端中启动 `uv run python -m web`，再选相同的题目 ID。
+ESL-Bench 的 `seed_mirobody` 仍在写旧版 mirobody 的数据库表（`th_series_data`、`th_files`），
+当前 mirobody 已经停用这些表；它建的账号也没有密码，`mirobody` 被测系统无法以这些账号登录。
+改到 HTTP API 的工作还没做。
 
 ### 文件上传演示
+
+这个演示用 `seed_mirobody` 灌数据，所以要等上面说的移植完成。
 
 `labreport` 把这个合成用户的某次化验面板渲染成 PDF，让 mirobody 的入库链路有真东西可嚼。灌数据时把那次面板留出来，上传就带来了库里确实还没有的数据——「我的血脂什么趋势」这才是个真问题，而不是一个孤立的点：
 
@@ -449,8 +441,12 @@ uv run python -m generator.medtempo.summarize benchmark/report/medtempo/<报告>
 
 ```bash
 uv run python -m generator.phia.prepare_data
-uv run python -m benchmark.basic_runner phia sample200-20240302 --target-model gpt-5.4-mini --limit 3
+uv run python -m benchmark.basic_runner phia sample200-20240302 --target-type llm_api --target-model gpt-5.4-mini --limit 3
 ```
+
+`ingested-objective-verified-20240302` 和 `ingested-sample200-20240302` 是同一批题改问持有数据的
+mirobody 部署：每个用户的基本信息、每日汇总和运动记录以英文指标名写成读数，提问里只留题目，
+「今天」固定为该用户记录的最后一天。见[评测你自己的 mirobody 部署](#评测你自己的-mirobody-部署)。
 
 ### WearableQA —— 看真实用户的可穿戴记录做选择题
 
@@ -460,7 +456,7 @@ Meta 的 WearableQA（[arXiv:2609.05405](https://arxiv.org/abs/2609.05405)）：
 
 ```bash
 uv run python -m generator.wearableqa.prepare_data
-uv run python -m benchmark.basic_runner wearableqa sample160-20260903 --target-model gpt-5.4-mini --limit 3
+uv run python -m benchmark.basic_runner wearableqa sample160-20260903 --target-type llm_api --target-model gpt-5.4-mini --limit 3
 ```
 
 ### 新增一个基准
@@ -547,7 +543,7 @@ uv run python -m benchmark.basic_runner <benchmark> <dataset> [options]
   --user-model MODEL      # 扮演虚拟用户的模型（仅 auto 模式数据集有效）
   --eval-model MODEL      # 判分用的模型（纯规则判分的题型不受影响）
   --system-prompt TEXT    # 覆盖被测系统的 system prompt
-  --target-override K=V   # 覆盖某个可编辑的 target 字段，如 agent=Deep
+  --target-override K=V   # 覆盖某个可编辑的 target 字段，如 thinking_level=high
   --limit N               # 最多跑多少条
   --ids id1,id2           # 只跑指定 ID 的用例
   -p, --parallel N        # 并发数（默认 0 = 不限）
@@ -641,13 +637,11 @@ mirobody 服务端的模型配置。
 ### mirobody 部署配置
 
 这些参数用于指定要灌入数据并评测的部署，请在启动 runner 或 Web UI 前设置。
-如果部署使用加密配置，还需通过评测进程的环境变量提供该部署的
-`CONFIG_ENCRYPTION_KEY`。
 
 | 变量 | 何时需要 | 说明 |
 |---|---|---|
-| `MIROBODY_CONFIG` | 使用 `--target-type mirobody` 时建议配置 | 部署配置文件的绝对路径，其中的数据库和 Redis 地址需能从当前进程访问 |
-| `MIROBODY_BASE_URL` | 填部署的实际地址 | 默认 `http://localhost:18080`，请使用实际暴露的端口 |
+| `MIROBODY_BASE_URL` | 填部署的实际地址 | 默认 `http://localhost:18080`，请使用实际暴露的端口。灌库脚本和 `mirobody` 被测系统都读它 |
+| `MIROBODY_CONFIG` | 仅 ESL-Bench 的 `seed_mirobody` | 部署配置文件的绝对路径，其中的数据库和 Redis 地址需能从当前进程访问 |
 | `MIROBODY_TIMEOUT` | 可选 | 单次对话请求的超时秒数；不配则用 `AGENT_LLM_TIMEOUT`，默认 840。一次请求可能包含多次模型和工具调用 |
 | `MIROBODY_PROVIDER` | 可选 | 选择 mirobody 服务端已配置的 provider；留空使用部署默认值 |
 

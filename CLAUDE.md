@@ -12,18 +12,13 @@ mirobody-eval is the evaluation half of [mirobody](https://github.com/thetahealt
 # Install dependencies (uv workspace)
 uv sync
 
-# Add the engine, only needed for `--target-type mirobody`. The engine is 3.12+,
-# while this repo runs on 3.11 — on 3.11 the extra installs nothing.
-uv sync --extra mirobody --python 3.12
-
-# Score a self-hosted mirobody deployment (seed the selected question's user first).
-# MIROBODY_CONFIG names the deployment; both the seeder and the target agent read it.
-export MIROBODY_CONFIG=/abs/path/to/deployment/config.localdb.yaml
+# Score a self-hosted mirobody deployment over its HTTP API (no engine install, no DB access).
+# The deployment needs EVAL_AS_OF_ENABLED=true and no mail configured. Put the data in first:
 export MIROBODY_BASE_URL=http://localhost:18080
-uv run python -m generator.eslbench.prepare_data --dataset sample200-20260430-with-answers  # the users that dataset needs
-python -m generator.eslbench.seed_mirobody --users user5086@demo
-python -m benchmark.basic_runner eslbench sample200-20260430-with-answers --target-type mirobody \
-    --ids user5086_AT_demo_Q001,user5086_AT_demo_Q087,user5086_AT_demo_Q067 -p 1
+uv run python -m generator.phia.prepare_data
+uv run python -m generator.phia.ingest_mirobody          # 4 accounts, read back and checked
+uv run python -m benchmark.basic_runner phia ingested-sample200-20240302 --target-type mirobody --limit 5 -p 1
+# ESL-Bench's seed_mirobody still writes tables current mirobody retired; not yet ported to the HTTP API.
 
 # Run benchmarks
 python -m benchmark.basic_runner healthbench sample --target-model gpt-5.4-mini
@@ -31,7 +26,7 @@ python -m benchmark.basic_runner healthbench full --target-model gpt-5.4-mini --
 python -m benchmark.basic_runner healthbench hard --target-model gemini-3-pro-preview -p 5
 python -m benchmark.basic_runner medcalc sample --target-model gpt-5.4-mini
 # eslbench declares six targets, so --target-type is required — without it the
-# runner used to silently take the first (mirobody) and fail on a DB connection.
+# runner used to silently take the first (mirobody) and fail.
 python -m benchmark.basic_runner eslbench sample50-20260324 --target-type llm_api --target-model gpt-5.4-mini   # quick (50 cases)
 python -m benchmark.basic_runner eslbench full-20260324 --target-type llm_api --target-model gpt-5.4-mini -p 5  # full (1800 cases)
 python -m benchmark.basic_runner healthbench sample --target-model gpt-5.4-mini --ids hb_abc
@@ -42,10 +37,10 @@ python -m benchmark.basic_runner healthbench sample --resume
 python -m benchmark.basic_runner eslbench sample50-20260324 --target-type llm_api \
     --user-model gpt-4.1 --target-model gpt-5.4-mini --eval-model gpt-5.4-mini
 # Set a target field the dataset leaves editable. Which fields those are is per
-# dataset: eslbench pins the identity in each case and leaves `agent` open, so
+# dataset: the ingested datasets pin `user_email` and `as_of` in each case, so
 # `--target-override user_email=…` there is ignored with a warning, not applied.
-python -m benchmark.basic_runner eslbench sample50-20260324 \
-    --target-type mirobody --target-override agent=Mix
+python -m benchmark.basic_runner phia sample200-20240302 --target-type llm_api \
+    --target-model gpt-5.4-mini --target-override thinking_level=high
 
 # Data preparation (required before running ESLBench via CLI; automatic via Web UI)
 python -m generator.eslbench.prepare_data --dataset sample320-20260930-with-answers   # banks + only that dataset's users
@@ -221,8 +216,8 @@ Configure in `.env` (copy from `.env.example`):
 | `HOLYEVAL_RELOAD` | Optional | `true` enables uvicorn auto-reload (default: false) |
 | `HOLYEVAL_GATEWAY_BASE_URL` | Optional | Your own OpenAI-compatible gateway (vLLM / LiteLLM / a proxy). Required only when a model name is written as `[label]model` |
 | `HOLYEVAL_GATEWAY_API_KEY` | Optional | API key for that gateway |
-| `MIROBODY_CONFIG` | `--target-type mirobody` | Absolute path to the deployment's own `config.*.yaml`. Without it the engine searches the CWD — this repo, not the deployment — and falls back to built-in defaults, which surfaces as a connection error naming a database rather than a missing setting |
-| `MIROBODY_BASE_URL` | Optional | Deployment address (default `http://localhost:18080`) |
+| `MIROBODY_BASE_URL` | Optional | Deployment address (default `http://localhost:18080`), read by the ingesters and the `mirobody` target |
+| `MIROBODY_CONFIG` | ESL-Bench `seed_mirobody` only | Absolute path to the deployment's own `config.*.yaml`. Without it the engine searches the CWD — this repo, not the deployment — and falls back to built-in defaults, which surfaces as a connection error naming a database rather than a missing setting |
 | `MIROBODY_TIMEOUT` | Optional | Per-turn seconds. Unset falls back to the framework-wide `AGENT_LLM_TIMEOUT` (default 840) — one turn is one `/api/chat` in which the deployment runs a whole agent loop, measured at 60+ model calls on the heavier questions |
 | `MIROBODY_PROVIDER` | Optional | Override the agent's LLM provider. Empty uses the deployment's own default |
 
@@ -286,6 +281,6 @@ missing judge key, not a property of what you are evaluating.
 
 ## Code Style
 
-- Python 3.11+ (`--extra mirobody` needs 3.12+), async/await throughout
+- Python 3.11+ (`--extra mirobody`, for ESL-Bench's `seed_mirobody` only, needs 3.12+), async/await throughout
 - Ruff for linting/formatting, line-length 120
 - Pydantic v2 for all data models

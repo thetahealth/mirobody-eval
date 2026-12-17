@@ -169,7 +169,7 @@ def _make_target_label(target: "TargetInfo | None") -> str:
 
     示例:
         llm_api + gpt-4.1           → llm_api_gpt-4.1
-        mirobody + Deep             → mirobody_Deep
+        mirobody                    → mirobody
         hippo_rag_api + gemini-3-flash + k10 → hippo_rag_api_gemini-3-flash-preview_k10
         eval-only                   → eval-only
     """

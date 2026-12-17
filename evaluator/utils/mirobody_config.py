@@ -1,10 +1,10 @@
 """Point the mirobody engine at the deployment being evaluated.
 
-Both halves of the mirobody path need this and need it identically: the seeder
-writes through the deployment's own `execute_query` and `IndicatorSyncTask`, and
-the target agent reads the deployment's `JWT_KEY` to sign a token. Neither works
-until mirobody's own configuration is loaded, and this repo's runner loads only
-its own.
+ESL-Bench's seeder writes through the deployment's own `execute_query` and
+`IndicatorSyncTask`, which do not work until mirobody's own configuration is
+loaded, and this repo's runner loads only its own. (The `mirobody` target used to
+need it too, to sign a token with the deployment's `JWT_KEY`; it now signs in over
+the deployment's HTTP API, `evaluator.utils.mirobody_http`.)
 
 It lived in the target agent alone, and the seeder called bare `Config.init()`.
 That is the failure this module exists to prevent: `MIROBODY_CONFIG` was

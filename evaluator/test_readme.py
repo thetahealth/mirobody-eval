@@ -192,20 +192,16 @@ def test_both_cover_the_same_sections(name):
 
 
 @pytest.mark.parametrize("name", ["README.md", "README.zh-CN.md", "CLAUDE.md"])
-def test_first_mirobody_run_only_uses_seeded_users(name, monkeypatch):
-    """Follow the documented seed/run selection using real case conversion.
+def test_first_mirobody_run_asks_accounts_an_earlier_command_created(name):
+    """The documented `--target-type mirobody` run asks an `ingested-*` dataset, and the
+    ingester of that same benchmark runs before it.
 
-    Limit selects rows, not users. A single-user setup must not immediately run
-    cases whose identities have not been seeded. Use the shipped question bank
-    so this check does not depend on downloads in the developer's local cache.
+    Every case of an `ingested-*` dataset signs in as an account its ingester creates
+    (`generator.<benchmark>.ingest_mirobody`); a run before the ingest fails on the first
+    login, and any other dataset has no account behind it at all.
     """
+    import json
     import shlex
-
-    import evaluator.plugin.eval_agent  # noqa: F401
-    import evaluator.plugin.target_agent  # noqa: F401
-    import evaluator.plugin.test_agent  # noqa: F401
-    from evaluator.core.bench_schema import bench_item_to_test_case, find_target_spec
-    from evaluator.utils import benchmark_reader
 
     commands = []
     for block in re.findall(r"```bash\n(.*?)```", _text(name), re.DOTALL):
@@ -214,44 +210,19 @@ def test_first_mirobody_run_only_uses_seeded_users(name, monkeypatch):
             if tokens:
                 commands.append(tokens)
 
-    seed_at = next(i for i, args in enumerate(commands) if "generator.eslbench.seed_mirobody" in args)
-    assert any(
-        "sync" in args and "--extra" in args and "mirobody" in args
-        for args in commands[:seed_at]
-    ), f"{name}: install the mirobody extra before seeding"
-    seed_args = commands[seed_at]
-    users_at = seed_args.index("--users") + 1
-    seeded = set()
-    for token in seed_args[users_at:]:
-        if token.startswith("-"):
-            break
-        seeded.add(token)
-
-    run = next(
-        args for args in commands[seed_at + 1:]
+    run_at = next(
+        i for i, args in enumerate(commands)
         if "benchmark.basic_runner" in args and "--target-type" in args
         and args[args.index("--target-type") + 1] == "mirobody"
     )
-    module_at = run.index("benchmark.basic_runner")
-    benchmark, dataset = run[module_at + 1:module_at + 3]
-    monkeypatch.setattr(
-        benchmark_reader, "resolve_dataset",
-        lambda bench, bank: (_ROOT / "benchmark" / "data" / bench / f"{bank}.jsonl", {"source": "vendored"}),
+    run = commands[run_at]
+    benchmark, dataset = run[run.index("benchmark.basic_runner") + 1:][:2]
+    assert dataset.startswith("ingested-"), f"{name}: the mirobody example asks {dataset}, which no ingester fills"
+    assert any(f"generator.{benchmark}.ingest_mirobody" in args for args in commands[:run_at]), (
+        f"{name}: run generator.{benchmark}.ingest_mirobody before asking {benchmark}/{dataset}"
     )
-    bench = benchmark_reader.load_benchmark(benchmark, dataset)
-    ids = run[run.index("--ids") + 1] if "--ids" in run else None
-    limit = int(run[run.index("--limit") + 1]) if "--limit" in run else None
-    items = benchmark_reader.filter_bench_items(bench.items, ids=ids, limit=limit)
-    assert items, f"{name}: example selects no cases"
-    if ids:
-        assert {item.id for item in items} == set(ids.split(",")), f"{name}: an example ID does not exist"
-    spec = find_target_spec(bench.target, "mirobody")
-    missing = {
-        item.id: case.target.user_email
-        for item in items
-        if (case := bench_item_to_test_case(item, spec)).target.user_email not in seeded
-    }
-    assert not missing, f"{name}: examples select users not seeded by the preceding command: {missing}"
+    metadata = json.loads((_ROOT / "benchmark" / "data" / benchmark / "metadata.json").read_text(encoding="utf-8"))
+    assert any(t["type"] == "mirobody" for t in metadata["target"]), f"{benchmark} declares no mirobody target"
 
 
 @pytest.mark.parametrize("doc", ["README.md", "README.zh-CN.md", ".env.example"])

@@ -5,11 +5,6 @@
     {
       "type": "mirobody",
       "fields": {
-        "agent": {
-          "default": "Deep",
-          "editable": true,
-          "required": false
-        },
         "user_email": {
           "default": null,
           "editable": false
