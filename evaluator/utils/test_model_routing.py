@@ -296,3 +296,17 @@ async def test_compatible_provider_keeps_chat_completions_with_tools(monkeypatch
         tools=[object()], thinking_level="low", timeout=1,
     )
     assert not calls[0].get("use_responses_api", False)
+
+
+@pytest.mark.asyncio
+async def test_a_single_request_may_take_the_whole_budget(monkeypatch):
+    """A generation that takes 230 s is slow, not hung. Capping one HTTP request below the budget
+    cut it off and let the client retry it twice: three paid generations and no answer."""
+    from evaluator.utils import llm
+
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "test-placeholder")
+    calls = []
+    monkeypatch.setattr(llm, "init_chat_model", lambda **kwargs: calls.append(kwargs))
+    monkeypatch.setattr(llm, "create_agent", lambda **kwargs: _ReplyAgent())
+    await llm.do_execute(model="dashscope:qwen3.5-flash", system_prompt="test", input="test", timeout=840)
+    assert calls[0]["timeout"] == 840
