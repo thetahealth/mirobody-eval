@@ -153,19 +153,29 @@ class Holding:
     email: str
     written: int
     rejected: Counter
+    #: Written and not held. When their number is what the deployment said it refused, these
+    #: are the refused readings: its own range check, part of the system under test.
     missing: list[tuple]
     unexpected: list[tuple]
     not_found: list[str]
 
     @property
+    def refused(self) -> list[tuple]:
+        """The readings the deployment refused, when the read-back accounts for exactly those."""
+        return self.missing if len(self.missing) == sum(self.rejected.values()) else []
+
+    @property
     def ok(self) -> bool:
-        return not (self.rejected or self.missing or self.unexpected or self.not_found)
+        return len(self.missing) == sum(self.rejected.values()) and not (self.unexpected or self.not_found)
 
     def summary(self) -> str:
         if self.ok:
-            return f"{self.email}: {self.written} readings, all held and all findable"
+            text = f"{self.email}: {self.written - len(self.refused)} readings held and findable"
+            if self.refused:
+                text += f"; the deployment refused {len(self.refused)} {dict(self.rejected)}: {self.refused[:3]}"
+            return text
         return (
-            f"{self.email}: {self.written} written; rejected {dict(self.rejected)}; "
+            f"{self.email}: {self.written} written; refused {dict(self.rejected)}; "
             f"{len(self.missing)} not held (e.g. {self.missing[:2]}); "
             f"{len(self.unexpected)} held but not written (e.g. {self.unexpected[:2]}); "
             f"not found by name: {self.not_found[:5]}"
@@ -185,21 +195,26 @@ def _key(name: str, value: Any, time: str) -> tuple[str, str, str]:
 async def put(api: MirobodyHTTP, email: str, records: list[dict[str, Any]]) -> Holding:
     """Create *email*, write *records* to it, and check the deployment holds them.
 
-    Held means three things. Nothing was refused. Reading the account back returns exactly the
-    readings written, each name, value and time, no more and no fewer (a second run writes
-    nothing, so this holds on a re-run too). And the catalogue lookup behind the agent's
-    `query_health_indicators`, asked for each indicator by the name it was written under,
-    returns a series with as many readings as were written under that name.
+    Held means three things. Reading the account back returns exactly the readings written,
+    each name, value and time, no more, and fewer only by the readings the deployment said it
+    refused (its range check: a reading it judges implausible is not stored, which is its
+    behaviour to be measured, not a fault in the write). A second run writes nothing, so this
+    holds on a re-run too. And the catalogue lookup behind the agent's `query_health_indicators`,
+    asked for each indicator by the name it was written under, returns a series with as many
+    readings as the account holds under that name.
     """
     token = await api.account(email)
     report = await api.write(token, records)
 
+    held = [_key(r["indicator"], r["value"], r["time"] or "") for r in await api.records(token)]
     want = Counter(_key(r["indicator"], r["value"], r["time"]) for r in records)
-    got = Counter(_key(r["indicator"], r["value"], r["time"] or "") for r in await api.records(token))
+    got = Counter(held)
 
+    per_name = Counter(name for name, _, _ in held)
     not_found = []
-    for name, n in sorted(Counter(r["indicator"] for r in records).items()):
-        if not any(row.get("count") == n for row in await api.find(token, name)):
+    for name in sorted({r["indicator"] for r in records}):
+        n = per_name[name]
+        if n and not any(row.get("count") == n for row in await api.find(token, name)):
             not_found.append(name)
 
     return Holding(

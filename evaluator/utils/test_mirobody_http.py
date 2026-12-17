@@ -31,6 +31,7 @@ class Fake:
         self.refuse: set[str] = set()  # indicator names written as out-of-range
         self.chat_blocks: list[dict] = []
         self.chat_json: dict | None = None
+        self.hide = 0  # rows the read-back leaves out, as a store that lost them would
 
     def user(self, request: web.Request) -> str:
         token = request.headers.get("Authorization", "").removeprefix("Bearer ")
@@ -67,6 +68,7 @@ class Fake:
 
     async def read(self, request: web.Request) -> web.Response:
         mine = self.rows.get(self.user(request), [])
+        mine = mine[: len(mine) - self.hide]
         limit, offset = int(request.query["limit"]), int(request.query["offset"])
         page = mine[offset : offset + limit]
         return web.json_response({"object": "list", "data": page, "has_more": offset + limit < len(mine)})
@@ -130,14 +132,23 @@ async def test_put_again_is_still_held(deployment):
     assert held.ok, held.summary()
 
 
-async def test_a_refused_reading_fails_the_check(deployment):
+async def test_a_reading_the_deployment_refused_is_reported_and_the_rest_still_checked(deployment):
     fake, url = deployment
     fake.refuse = {"Steps"}
     async with mh.MirobodyHTTP(url) as api:
         held = await mh.put(api, "a@x.test", _recs(2) + [{"indicator": "Age", "value": "40", "time": "2024-01-01"}])
-    assert not held.ok
-    assert held.rejected == {"out-of-range": 2}
-    assert len(held.missing) == 2 and held.not_found == ["Steps"]
+    assert held.ok, held.summary()
+    assert held.rejected == {"out-of-range": 2} and len(held.refused) == 2
+    assert held.not_found == []  # nothing held under that name, so nothing to find
+    assert "refused 2" in held.summary()
+
+
+async def test_a_reading_missing_without_a_refusal_fails_the_check(deployment):
+    fake, url = deployment
+    async with mh.MirobodyHTTP(url) as api:
+        fake.hide = 1  # lost, and nobody said so
+        held = await mh.put(api, "a@x.test", _recs(3))
+    assert not held.ok and held.refused == [] and len(held.missing) == 1
 
 
 async def _ask(url: str, monkeypatch, **cfg) -> tuple[str, list]:
