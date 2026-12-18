@@ -22,6 +22,14 @@ it ("less than 2 hours of sleep" tested as more than). `generator.phia.verify_la
 Datasets:
     objective-verified-20240302   2,709 questions (681 / 645 / 730 / 653 per user)
     sample200-20240302              200 questions, 50 per user, spread evenly over each user's list
+    ingested-<either>               the same, asked of a mirobody deployment holding the data
+
+Version 2 (`*-v2-20240302`, same questions) grades an answer that says the same thing another way
+as correct — a number in another unit of the same quantity, an activity name in another form — and
+adds two ways of asking:
+    ingested-<either>-v2-20240302   the question, plus the record's units and "nothing recorded is 0"
+    code-<either>-v2-20240302       for `llm_api`: no data in the prompt, the tables in a Python tool
+The unsuffixed datasets are unchanged, so earlier scores stay comparable with reruns of them.
 """
 
 from __future__ import annotations
@@ -31,6 +39,7 @@ import csv
 import hashlib
 import io
 import json
+import re
 import urllib.request
 from datetime import date, timedelta
 from pathlib import Path
@@ -75,6 +84,20 @@ SAMPLE_PER_USER = 50
 INGESTED_FULL = f"ingested-{FULL}"
 INGESTED_SAMPLE = f"ingested-{SAMPLE}"
 
+#: Version 2: equivalent answers graded correct, the ingested prompt states units and the zero
+#: rule, and the code tier. `ingested-*-v2` asks the same accounts as `ingested-*`.
+V2 = "v2"
+FULL_V2 = f"objective-verified-{V2}-{QUESTION_DATE}"
+SAMPLE_V2 = f"sample200-{V2}-{QUESTION_DATE}"
+INGESTED_FULL_V2 = f"ingested-{FULL_V2}"
+INGESTED_SAMPLE_V2 = f"ingested-{SAMPLE_V2}"
+CODE_FULL_V2 = f"code-{FULL_V2}"
+CODE_SAMPLE_V2 = f"code-{SAMPLE_V2}"
+ALL = (
+    FULL, SAMPLE, INGESTED_FULL, INGESTED_SAMPLE,
+    FULL_V2, SAMPLE_V2, INGESTED_FULL_V2, INGESTED_SAMPLE_V2, CODE_FULL_V2, CODE_SAMPLE_V2,
+)
+
 VERIFIED_ROWS = Path(__file__).with_name("verified_rows.json")
 PROFILE_COLUMNS = ("age", "gender", "weight_kg", "height_cm")
 
@@ -107,6 +130,66 @@ INGESTED_PROMPT = """\
 Use my health records. Read "the last N days" as the N days ending today. End your reply with one \
 line "ANSWER: <answer>", giving a number to two decimal places, or the activity name if the question \
 asks for one."""
+
+
+#: v2's ingested prompt: what the baseline prompt says about units, and what an empty record means.
+#: The deployment may show a figure in another unit than it was written in (sleep minutes as hours).
+INGESTED_PROMPT_V2 = """\
+{question}
+
+Use my health records. Read "the last N days" as the N days ending today. My tracker records sleep, \
+awake, workout and active-zone figures in minutes, distance in miles, speed in miles per hour, \
+elevation gain in metres and heart rate in beats per minute; answer in those units unless the \
+question names another. If my records hold nothing that matches what is asked (no such activity, \
+no such day), the answer is 0. End your reply with one line "ANSWER: <answer>", giving a number to \
+two decimal places, or the activity name if the question asks for one."""
+
+#: v2's code tier: the profile, "today" and the two tables' columns, the rows only in the tool.
+CODE_PROMPT = """\
+Here is one person's data from a fitness tracker: a profile, a daily summary and an exercise log. \
+The two tables are pandas DataFrames, `summary` and `exercise`, in the `run_python` tool; read them \
+there. The data ends on {today}. Read "today" as {today}, "yesterday" as {yesterday}, and "the last \
+N days" as the N days ending today (the last 7 days are {week_start} to {today}).
+
+Profile: age {age}, gender {gender}, height {height_cm} cm, weight {weight_kg} kg.
+
+`summary`, one row per day: {summary_columns}. Sleep, awake and active-zone figures are minutes; \
+the *_percent columns are shares of that night's sleep; bed_time and wake_up_time are timestamps.
+
+`exercise`, one row per workout: {exercise_columns}. duration is minutes, distance miles, speed \
+miles per hour, elevationGain metres, averageHeartRate beats per minute.
+
+Question: {question}
+
+Work it out by running Python over the tables. End your reply with one line "ANSWER: <answer>", \
+giving a number to two decimal places, or the activity name if the question asks for one."""
+
+#: Column → the unit its values are in, for the columns a unit can be converted from.
+COLUMN_UNITS = {
+    **{c: "min" for c in (
+        "duration", "rem_sleep_minutes", "deep_sleep_minutes", "awake_minutes", "light_sleep_minutes",
+        "sleep_minutes", "fatburn_active_zone_minutes", "cardio_active_zone_minutes",
+        "peak_active_zone_minutes", "active_zone_minutes", "activeZoneMinutes",
+    )},
+    **{c: "%" for c in ("deep_sleep_percent", "rem_sleep_percent", "awake_percent", "light_sleep_percent")},
+    "distance": "mi",
+    "speed": "mph",
+    "elevationGain": "m",
+    "calories": "kcal",
+    "weight_kg": "kg",
+    "height_cm": "cm",
+}
+_AGGREGATE_RE = re.compile(
+    r"\[['\"](\w+)['\"]\](?:\[-?\d*:?-?\d*\])?(?:\.(?:sum|mean|max|min|median|std)\(\))?\s*$"
+)
+
+
+def answer_unit(code: str) -> str | None:
+    """The unit of the published answer: that of the column the reference code reads last, when
+    the code ends by summing, averaging or picking values of it (`['duration'][-1]`,
+    `['distance'][:3].sum()`); None for counts and the rest."""
+    m = _AGGREGATE_RE.search(code.strip())
+    return COLUMN_UNITS.get(m.group(1)) if m else None
 
 
 def source_dir() -> Path:
@@ -170,6 +253,8 @@ def user_context(summary: list[dict[str, str]], exercise: list[dict[str, str]]) 
         "weight_kg": first["weight_kg"],
         "summary": _table(summary, ("pseudo_id2", *PROFILE_COLUMNS)),
         "exercise": _table(exercise, ("pseudo_id2",)),
+        "summary_columns": ", ".join(c for c in summary[0] if c not in ("pseudo_id2", *PROFILE_COLUMNS)),
+        "exercise_columns": ", ".join(c for c in (exercise[0] if exercise else {}) if c != "pseudo_id2"),
     }
 
 
@@ -186,15 +271,32 @@ def mirobody_account(user: int) -> str:
     return f"phia-{BATCH}-u{user}@mirobody-eval.test"
 
 
-def ingested(case: dict, user: int, today: str) -> dict:
+def ingested(case: dict, user: int, today: str, version: str | None = None) -> dict:
     """*case* with the data taken out of the prompt and the account and day it is asked on."""
-    question = case["description"]
+    prompt = INGESTED_PROMPT_V2 if version == V2 else INGESTED_PROMPT
     return {
         **case,
         "user": {
             "type": "manual",
-            "strict_inputs": [INGESTED_PROMPT.format(question=question)],
+            "strict_inputs": [prompt.format(question=case["description"])],
             "target_overrides": {"mirobody": {"user_email": mirobody_account(user), "as_of": today}},
+        },
+    }
+
+
+def graded_v2(case: dict) -> dict:
+    """*case* graded as version 2 does: an equivalent answer is correct."""
+    return {**case, "eval": {**case["eval"], "equivalent": True}}
+
+
+def coded(case: dict, user: int, ctx: dict[str, str]) -> dict:
+    """*case* asked of a bare model that reads the tables by running Python (`phia/python`)."""
+    return {
+        **case,
+        "user": {
+            "type": "manual",
+            "strict_inputs": [CODE_PROMPT.format(question=case["description"], **ctx)],
+            "target_overrides": {"llm_api": {"tool_group": "phia/python", "tool_context": {"user": user}}},
         },
     }
 
@@ -213,12 +315,16 @@ def build_cases(src: Path) -> list[dict]:
             q = questions[row]
             question, label = q["question"].strip(), q["label"].strip()
             kind = _answer_type(label)
+            grading = {"evaluator": "exact_answer", "answer_type": kind, "expected": label}
+            unit = answer_unit(q["code"]) if kind == "number" else None
+            if unit:
+                grading["unit"] = unit
             cases.append({
                 "id": f"phia_u{user}_q{row:04d}",
                 "title": question[:80],
                 "description": question,
                 "user": {"type": "manual", "strict_inputs": [PROMPT.format(question=question, **ctx)]},
-                "eval": {"evaluator": "exact_answer", "answer_type": kind, "expected": label},
+                "eval": grading,
                 "tags": [f"persona:{persona}", f"user:{user}", f"answer:{kind}"],
             })
     return cases
@@ -234,29 +340,43 @@ def sample(cases: list[dict]) -> list[dict]:
     return out
 
 
-def todays(src: Path) -> dict[int, str]:
-    """Each user's "today": the last date of the record, the day all of that user's questions are asked on."""
+def contexts(src: Path) -> dict[int, dict[str, str]]:
+    """Each user's prompt context; its "today" is the last date of the record, the day all of that
+    user's questions are asked on."""
     return {
         user: user_context(
             _read_csv(src / f"synthetic_wearable_users/summary_df_{user}.csv"),
             _read_csv(src / f"synthetic_wearable_users/exercise_df_{user}.csv"),
-        )["today"]
+        )
         for user in PERSONAS.values()
     }
 
 
-def banks(cases: list[dict], today: dict[int, str]) -> dict[str, list[dict]]:
-    """Every dataset: the baseline pair, and the same questions asked of an ingested deployment."""
+def _strip_unit(case: dict) -> dict:
+    """The unsuffixed datasets as they were before v2 existed: no `unit` in the grading."""
+    return {**case, "eval": {k: v for k, v in case["eval"].items() if k != "unit"}}
+
+
+def banks(cases: list[dict], ctx: dict[int, dict[str, str]]) -> dict[str, list[dict]]:
+    """Every dataset: the baseline pair, the same questions asked of an ingested deployment, and v2."""
     def user_of(case: dict) -> int:
         return int(next(t for t in case["tags"] if t.startswith("user:"))[5:])
 
-    moved = [ingested(c, user_of(c), today[user_of(c)]) for c in cases]
-    return {FULL: cases, SAMPLE: sample(cases), INGESTED_FULL: moved, INGESTED_SAMPLE: sample(moved)}
+    v1 = [_strip_unit(c) for c in cases]
+    moved = [ingested(c, user_of(c), ctx[user_of(c)]["today"]) for c in v1]
+    v2 = [graded_v2(c) for c in cases]
+    moved_v2 = [ingested(c, user_of(c), ctx[user_of(c)]["today"], V2) for c in v2]
+    code_v2 = [coded(c, user_of(c), ctx[user_of(c)]) for c in v2]
+    return {
+        FULL: v1, SAMPLE: sample(v1), INGESTED_FULL: moved, INGESTED_SAMPLE: sample(moved),
+        FULL_V2: v2, SAMPLE_V2: sample(v2), INGESTED_FULL_V2: moved_v2, INGESTED_SAMPLE_V2: sample(moved_v2),
+        CODE_FULL_V2: code_v2, CODE_SAMPLE_V2: sample(code_v2),
+    }
 
 
-def write_banks(cases: list[dict], today: dict[int, str]) -> None:
+def write_banks(cases: list[dict], ctx: dict[int, dict[str, str]]) -> None:
     bank_dir().mkdir(parents=True, exist_ok=True)
-    for name, rows in banks(cases, today).items():
+    for name, rows in banks(cases, ctx).items():
         path = bank_dir() / f"{name}.jsonl"
         with path.open("w", encoding="utf-8") as f:
             for c in rows:
@@ -265,7 +385,7 @@ def write_banks(cases: list[dict], today: dict[int, str]) -> None:
 
 
 def ready() -> bool:
-    return all((bank_dir() / f"{name}.jsonl").is_file() for name in (FULL, SAMPLE, INGESTED_FULL, INGESTED_SAMPLE))
+    return all((bank_dir() / f"{name}.jsonl").is_file() for name in ALL)
 
 
 def missing_users(benchmark: str, dataset: str) -> list[str]:
@@ -284,7 +404,7 @@ def main() -> None:
         print(f"[phia] bank already prepared in {bank_dir()}")
         return
     fetch(force=args.force)
-    write_banks(build_cases(source_dir()), todays(source_dir()))
+    write_banks(build_cases(source_dir()), contexts(source_dir()))
 
 
 if __name__ == "__main__":

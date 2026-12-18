@@ -84,3 +84,82 @@ def test_pass():
     agent = ExactAnswerEvalAgent(ExactAnswerEvalInfo(evaluator="exact_answer", answer_type="number", expected="2"))
     r = asyncio.run(agent.run(_memory("ANSWER: 2")))
     assert (r.result, r.score) == ("pass", 1.0)
+
+
+@pytest.mark.parametrize(
+    ("expected", "unit", "reply", "ok"),
+    [
+        ("490.52", "min", "ANSWER: 8.18 hours", True),        # 490.52 min = 8.1753 h
+        ("490.52", "min", "ANSWER: 8.18h", True),
+        ("490.52", "min", "ANSWER: 8 hours", False),           # 8.00 h is not 8.18 h
+        ("490.52", "min", "ANSWER: 8.15 hours", False),
+        ("490.52", "min", "ANSWER: 8.17 hours", False),        # 8.1753 h rounds to 8.18
+        ("490.52", "min", "ANSWER: 490.52 minutes", True),
+        ("490.52", "min", "ANSWER: 490.52", True),             # no unit word: read in the expected unit
+        ("490.52", "min", "ANSWER: 8.18", True),               # no unit word: 8.18 is the value in hours
+        ("490.52", "min", "ANSWER: 8.30", False),
+        ("99.17", "min", "ANSWER: 1.65", True),
+        ("490.52", "min", "ANSWER: 490.53", True),             # rounding in the last place
+        ("490.52", "min", "ANSWER: 490.54", False),
+        ("11519.91", None, "ANSWER: 11519.90", True),
+        ("27192.72", None, "ANSWER: 27192.70", True),          # six significant figures
+        ("27192.72", None, "ANSWER: 27192.4", False),
+        ("0", "mi", "ANSWER: no walk distance recorded", True),
+        ("0", None, "ANSWER: none", True),
+        ("0", None, "ANSWER: zero", True),
+        ("0", None, "ANSWER: cannot be determined", False),
+        ("3.5", None, "ANSWER: none", False),
+        ("3.1", "mi", "ANSWER: 4.99 km", True),                # 3.1 mi = 4.989 km
+        ("1276.6", "m", "ANSWER: 4188.32 ft", True),
+        ("7.5", "mph", "ANSWER: 12.07 km/h", True),
+        ("29", None, "ANSWER: 29 days", True),
+        ("490.52", "min", "ANSWER: 8.18 miles", False),        # another quantity is not converted
+        ("490.52", "min", "ANSWER: 8 h 10.52 min", True),     # a compound duration
+        ("490.52", "min", "ANSWER: 8 hours and 10 minutes", False),   # 490 min
+        ("490", "min", "ANSWER: 8 hours and 10 minutes", True),
+        ("156", "cm", "ANSWER: 61.42 inches", True),
+        ("66", "kg", "ANSWER: 145.5 lb", True),
+        ("66", "kg", "ANSWER: 145.51", True),
+        ("245", "kcal", "ANSWER: 1025.08 kJ", True),
+        ("16.4", "%", "ANSWER: 0.164", True),                  # the same share as a fraction
+        ("16.4", "%", "ANSWER: 0.17", False),
+        ("16", "%", "ANSWER: 0.16", True),
+        ("16.4", "%", "ANSWER: 16.4%", True),
+        ("29", None, "ANSWER: 29 days", True),
+    ],
+)
+def test_number_equivalent_units(expected, unit, reply, ok):
+    assert grade("number", expected, reply, equivalent=True, unit=unit)[0] is ok
+
+
+def test_units_only_when_equivalent():
+    assert grade("number", "490.52", "ANSWER: 8.18 hours", unit="min")[0] is False
+
+
+@pytest.mark.parametrize(
+    ("expected", "reply", "ok"),
+    [
+        ("Run", "ANSWER: Running", True),
+        ("Run", "ANSWER: Run workout", True),
+        ("Run", "ANSWER: runs", True),
+        ("Run", "ANSWER: Run, Walk", False),
+        ("Run", "ANSWER: Walking", False),
+        ("Aerobic Workout", "ANSWER: Aerobic", True),
+        ("Aerobic Workout", "ANSWER: Aerobic workouts", True),
+        ("Aerobic Workout", "ANSWER: Workout", False),
+        ("Outdoor Bike", "ANSWER: Outdoor biking", True),
+        ("Run", "ANSWER: Run workout (running)", True),
+    ],
+)
+def test_text_equivalent_activity(expected, reply, ok):
+    assert grade("text", expected, reply, equivalent=True)[0] is ok
+    if reply != f"ANSWER: {expected}":
+        assert grade("text", expected, reply)[0] is False
+
+
+def test_equivalent_config_reaches_the_grade():
+    info = ExactAnswerEvalInfo(
+        evaluator="exact_answer", answer_type="number", expected="490.52", equivalent=True, unit="min"
+    )
+    r = asyncio.run(ExactAnswerEvalAgent(info).run(_memory("ANSWER: 8.18 hours")))
+    assert r.result == "pass"

@@ -1552,6 +1552,7 @@ dependencies = [
     { name = "holyeval-evaluator" },
     { name = "jmespath" },
     { name = "orjson" },
+    { name = "pandas" },
 ]
 
 [package.metadata]
@@ -1560,6 +1561,7 @@ requires-dist = [
     { name = "holyeval-evaluator", editable = "evaluator" },
     { name = "jmespath", specifier = ">=1.1.0" },
     { name = "orjson", specifier = ">=3.11.7" },
+    { name = "pandas", specifier = ">=2.2" },
 ]
 
 [[package]]

@@ -17,6 +17,21 @@ scores a reply by its letter, counting a reply with no parseable letter as wrong
 Datasets:
     full-20260903        4,084 questions
     sample160-20260903     160 questions, 10 of each of the 16 question types, spread evenly
+    ingested-<either>      the same, asked of a mirobody deployment holding the data
+    ingested-<either>-v2   the same accounts; the prompt also names, for each field it mentions
+                           (rhr, exercise_hours, ...), what the record calls it and the unit the
+                           figures above are in, and the 322 cross-signal questions (10 in the
+                           sample) say that the metric asked about is withheld on purpose
+
+Version 2 changes the ingested prompt in two ways. A deployment standardizes what it holds: it
+shows `rhr` as "Heart rate --resting" and exercise hours in minutes, while the cohort percentiles,
+the question and the options keep the release's field names and units; the v2 prompt ends with a
+glossary of the fields it names. And a `cross_signal_prediction` question's prompt hides the metric
+it asks about for the whole record, which the release's own prompt shows by its absence from every
+day line; a deployment instead answers that the metric "was never recorded", which its agent reads
+as "cannot be determined". The v2 prompt says the metric is withheld on purpose and asks for an
+inference from the recorded signals. The unsuffixed datasets are unchanged, so earlier scores stay
+comparable with reruns of them.
 
 Prompts are long (median about 86k characters, max about 124k): a model needs roughly a 40k-token
 context, and a full run sends on the order of 100M input tokens.
@@ -60,6 +75,10 @@ SAMPLE_PER_TYPE = 10
 #: (`generator.wearableqa.ingest_mirobody` puts it there).
 INGESTED_FULL = f"ingested-{FULL}"
 INGESTED_SAMPLE = f"ingested-{SAMPLE}"
+#: Version 2: the ingested prompt says a cross-signal question's metric is withheld on purpose.
+INGESTED_FULL_V2 = f"ingested-full-v2-{RELEASE_DATE}"
+INGESTED_SAMPLE_V2 = f"ingested-sample160-v2-{RELEASE_DATE}"
+ALL = (FULL, SAMPLE, INGESTED_FULL, INGESTED_SAMPLE, INGESTED_FULL_V2, INGESTED_SAMPLE_V2)
 
 ANSWER_INSTRUCTION = (
     "\n\nAnswer with the letter of the single best option. "
@@ -134,14 +153,14 @@ def to_case(row: dict) -> dict:
     }
 
 
-def ingested_case(row: dict, structured: dict) -> dict:
+def ingested_case(row: dict, structured: dict, *, v2: bool = False) -> dict:
     """The question with its data taken out of the prompt, asked as the account holding that data
     on the question's last day."""
     case = to_case(row)
     email = account(readings(row, structured), BATCH)
     case["user"] = {
         "type": "manual",
-        "strict_inputs": [ingested_prompt(row, ANSWER_INSTRUCTION)],
+        "strict_inputs": [ingested_prompt(row, ANSWER_INSTRUCTION, v2=v2)],
         "target_overrides": {"mirobody": {"user_email": email, "as_of": structured["end_date"]}},
     }
     return case
@@ -163,7 +182,11 @@ def banks(pairs: list[tuple[dict, dict]]) -> dict[str, list[dict]]:
     """Every dataset: the baseline pair, and the same questions asked of an ingested deployment."""
     cases = [to_case(row) for row, _ in pairs]
     moved = [ingested_case(row, st) for row, st in pairs]
-    return {FULL: cases, SAMPLE: sample(cases), INGESTED_FULL: moved, INGESTED_SAMPLE: sample(moved)}
+    moved_v2 = [ingested_case(row, st, v2=True) for row, st in pairs]
+    return {
+        FULL: cases, SAMPLE: sample(cases), INGESTED_FULL: moved, INGESTED_SAMPLE: sample(moved),
+        INGESTED_FULL_V2: moved_v2, INGESTED_SAMPLE_V2: sample(moved_v2),
+    }
 
 
 def write_banks(pairs: list[tuple[dict, dict]]) -> None:
@@ -179,7 +202,7 @@ def write_banks(pairs: list[tuple[dict, dict]]) -> None:
 
 
 def ready() -> bool:
-    return all((bank_dir() / f"{name}.jsonl").is_file() for name in (FULL, SAMPLE, INGESTED_FULL, INGESTED_SAMPLE))
+    return all((bank_dir() / f"{name}.jsonl").is_file() for name in ALL)
 
 
 def missing_users(benchmark: str, dataset: str) -> list[str]:

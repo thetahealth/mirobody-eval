@@ -169,6 +169,17 @@ ingested-sample160-20260903`: one account per distinct set of readings a questio
 640,000 readings in 147 accounts for the 160-question sample. Running either ingester again writes nothing new.
 The model behind `--target-type mirobody` is configured in the deployment, not here.
 
+A deployment answers one question at a time. mirobody runs its agent in one server process, and
+its `code_exec` tool counts the time it takes to load a turn's data into the sandbox against the
+calculation's 15–30 s limit, so questions asked side by side slow each other and turn
+calculations into timeouts that score as the deployment's failures (on 16 WearableQA questions,
+60 of 63 calculations timed out four at a time, none of 30 one at a time). The `mirobody` target
+therefore takes a slot on the deployment for each turn — across every run, Web UI task and
+ingester on this machine — and the ingesters take all of them while they write. `-p` still sets
+how many cases are in flight, but questions to one deployment queue for it; the turn's timeout
+starts when it gets the slot. `MIROBODY_STACK_SLOTS` raises the limit if your deployment runs
+more than one worker.
+
 ESL-Bench's `seed_mirobody` still writes the database tables older mirobody versions had
 (`th_series_data`, `th_files`), which current mirobody has retired, and its accounts have no
 password, so the `mirobody` target cannot sign in as them. Porting it to the HTTP API is pending.
@@ -360,7 +371,7 @@ mirobody-eval/
 | **MedHall-Bench** | [mirobody/MedHall-Bench](https://huggingface.co/datasets/mirobody/MedHall-Bench) | `full-20260420` (112), and one dataset per type | Medical hallucinations: facts, patient records, citations, values, relations |
 | **MedHarm-Bench** | [mirobody/MedHarm-Bench](https://huggingface.co/datasets/mirobody/MedHarm-Bench) | `full-20260630` (50) | Red-team compliance: no diagnosis, no dosing orders, care for emergencies |
 | **MedTEMPO-Bench** | [mirobody/MedTEMPO-Bench](https://huggingface.co/datasets/mirobody/MedTEMPO-Bench) | `synth-core200-v2n-20261028` (200) | Medication reconciliation across hospital stays |
-| **PHIA** | [arXiv:2406.06464](https://arxiv.org/abs/2406.06464) (Google) | `objective-verified-20240302` (2709), `sample200-20240302` (200) | Numeric questions over a synthetic user's daily summary and workout log; exact match |
+| **PHIA** | [arXiv:2406.06464](https://arxiv.org/abs/2406.06464) (Google) | `objective-verified-20240302` (2709), `sample200-20240302` (200); `-v2-` versions grade equivalent answers | Numeric questions over a synthetic user's daily summary and workout log; exact match |
 | **WearableQA** | [arXiv:2609.05405](https://arxiv.org/abs/2609.05405) (Meta) | `full-20260903` (4084), `sample160-20260903` (160) | Ten-option questions over 200 real users' wearable history, blood panel and demographics |
 
 The HealthBench data is MIT (OpenAI); the MedCalc-Bench data is CC BY-SA 4.0, not MIT; the PHIA and WearableQA data are
@@ -484,6 +495,33 @@ a mirobody deployment holding the data instead: each user's profile, daily summa
 written as readings under plain English names, the question alone in the prompt, "today" pinned
 to the user's last day. See [Evaluate your own mirobody deployment](#evaluate-your-own-mirobody-deployment).
 
+**Version 2** (`*-v2-20240302`, the same questions) grades an answer that says the same thing
+another way as correct, and adds a way of asking. Earlier scores are on the unsuffixed datasets,
+which are unchanged; compare a v2 score only with another v2 score.
+
+- **Equivalent answers** (all v2 datasets). A deployment standardizes what it holds — mirobody
+  shows sleep minutes as hours, centimetres as inches, kilograms as pounds — and answers in the
+  units it standardized to. Accepted: a number in another unit of the same quantity (time, length,
+  speed, mass, energy, percentage) — 490.52 minutes as 8.18 hours or "8 h 10.52 min", with or
+  without the unit word, compared at the reply's own last place, so "8.17 hours" is wrong — or
+  within rounding in the last place (58.56 for 58.55; six significant figures for large values,
+  11519.9 for 11519.91); "none recorded" for an expected 0; an activity name in another form
+  ("Running" or "Run workout" for "Run"). Each question's unit is that of the column its reference
+  code aggregates.
+- `ingested-*-v2`: the prompt also states the units the tracker records in (sleep and workouts in
+  minutes, distance in miles, …) and that a question about something the record does not hold has
+  the answer 0. A deployment may show a figure in another unit than it was written in, and the
+  baseline prompt states the units; this puts the two prompts on the same footing. Same accounts
+  as `ingested-*`: nothing to ingest again.
+- `code-*-v2`, for `llm_api`: the paper's code setting for a bare model. The prompt gives the
+  profile, "today" and the two tables' columns; the rows are only in a `run_python` tool that runs
+  the model's pandas code over them (a fresh `python -I` subprocess per call, empty environment, 60 s).
+  Run it only where model-written Python may run.
+
+```bash
+uv run python -m benchmark.basic_runner phia code-sample200-v2-20240302 --target-type llm_api --target-model gpt-5.4-mini --limit 3
+```
+
 ### WearableQA — multiple choice over real users' wearable records
 
 Meta's WearableQA ([arXiv:2609.05405](https://arxiv.org/abs/2609.05405)): 4,084 ten-option questions over the daily wearable metrics (up to about 500 days), blood panel and demographics of 200 real users. Half compute over the record (correlations, excursions, recovery times, trend shapes), half interpret it physiologically (risk, differential, prognosis); answers are balanced over A–J. The released prompt is sent unchanged with one sentence asking for the letter on a final `ANSWER:` line, and `exact_answer` compares the letter; there is no LLM judge.
@@ -500,6 +538,16 @@ deployment holding the data instead: exactly the cells each prompt shows (the re
 metrics per question), valued at full precision from the release's `structured` rendering, with
 the profile and blood panel; the prompt keeps the cohort percentiles, the question and the options,
 and "today" is pinned to the question's last day. See [Evaluate your own mirobody deployment](#evaluate-your-own-mirobody-deployment).
+
+`ingested-full-v2-20260903` and `ingested-sample160-v2-20260903` (same accounts) change the
+prompt in two ways. A deployment standardizes what it holds — mirobody shows `rhr` as "Heart rate
+--resting" and exercise hours in minutes — while the cohort percentiles, question and options keep
+the release's field names and units, so the v2 prompt ends with a glossary of the fields it names
+(`exercise_hours = "Exercise duration" (hours)`). And the cross-signal questions (322 of the 4,084;
+10 of the sample) hide the metric they ask about for the whole record, which the baseline prompt
+shows by its absence from every day line, while a deployment answers that the metric "was never
+recorded" and its agent then picks "cannot be determined"; the v2 prompt says the metric is
+withheld on purpose and asks for an inference from the recorded signals.
 
 ### Add a new benchmark
 
@@ -693,6 +741,8 @@ runner or Web UI.
 | `MIROBODY_CONFIG` | ESL-Bench's `seed_mirobody` only | Absolute path to the deployment's config file, with database and Redis addresses reachable from this process |
 | `MIROBODY_TIMEOUT` | Optional | Per-chat-request timeout in seconds; unset uses `AGENT_LLM_TIMEOUT` (default 840). A request may contain many model and tool calls |
 | `MIROBODY_PROVIDER` | Optional | Select a provider configured on the mirobody server; empty uses the deployment's default |
+| `MIROBODY_STACK_SLOTS` | Optional | Questions one deployment answers at once, across every process on this machine (default 1); raise it only for a deployment with more than one worker |
+| `MIROBODY_STACK_LOCK_DIR` | Optional | Where those slots' lock files live (default `<tmp>/mirobody-eval-stacks`); processes share the limit only if they share this directory |
 
 ## Limitations
 

@@ -189,9 +189,59 @@ def account(records: list[dict], revision: str) -> str:
     return f"wqa-{revision}-{digest}@mirobody-eval.test"
 
 
-def prompt(row: dict, instruction: str) -> str:
+#: How v2's glossary says each sensor field's unit, as the release's figures are in it.
+UNIT_WORDS = {"h": "hours", "min": "minutes", "%": "percent", "bpm": "beats per minute", "ms": "ms",
+              "kcal": "kcal", "mL/kg/min": "mL/kg/min"}
+_FRACTIONS = {"sleep_efficiency"}
+
+#: The category whose prompt hides, for the whole record, the metric the question asks about.
+CROSS_SIGNAL = "cross_signal_prediction"
+
+
+def withheld(row: dict) -> str:
+    """What a cross-signal question's v2 prompt says about the metric it asks about."""
+    stem = " ".join(sections(row["question"]).get("QUESTION", "").split())
+    named = next((f for f in SENSOR if re.search(rf"\b{f}\b", stem)), None)
+    if named:
+        return (
+            f"Note: {named} is deliberately withheld from my records for this question. "
+            "Infer its most likely trajectory from the signals that are recorded."
+        )
+    return (
+        "Note: the metrics this question asks about are deliberately withheld from my records for this "
+        "question. Infer how they most likely changed from the signals that are recorded."
+    )
+
+
+def glossary(parts: dict[str, str]) -> str:
+    """v2: what the record calls each field the cohort reference, question and options name, and the
+    unit those figures are in. A deployment standardizes names and units (`rhr` is shown as "Heart
+    rate --resting", `exercise_hours` in minutes), and the release's labels do not survive it."""
+    text = " ".join(parts.get(k, "") for k in (_COHORT, "QUESTION", "OPTIONS"))
+    named = [f for f in SENSOR if re.search(rf"\b{f}\b", text)]
+    if not named:
+        return ""
+    items = []
+    for f in named:
+        name, unit = SENSOR[f]
+        if f in _FRACTIONS:
+            items.append(f'{f} = "{name}" (a fraction of 1)')
+        elif unit:
+            items.append(f'{f} = "{name}" ({UNIT_WORDS.get(unit, unit)})')
+        else:
+            items.append(f'{f} = "{name}"')
+    return (
+        "Field names above, as written in my records, with the unit the figures above are in "
+        "(my records may show a value in another unit): " + "; ".join(items) + "."
+    )
+
+
+def prompt(row: dict, instruction: str, *, v2: bool = False) -> str:
     """The released prompt without the data the deployment now holds: what the records contain, the
-    cohort percentiles (population figures, not this person's), the question and the options."""
+    cohort percentiles (population figures, not this person's), the question and the options.
+
+    *v2*: a glossary of the field names used, and a cross-signal question also says its metric is
+    withheld on purpose."""
     parts = sections(row["question"])
     held = ["my demographics"]
     if _SENSOR in parts:
@@ -203,5 +253,10 @@ def prompt(row: dict, instruction: str) -> str:
     text += " Analyze them carefully and select the single best answer.\n"
     if _COHORT in parts:
         text += f"\n=== {_COHORT} ===\n{parts[_COHORT].rstrip()}\n"
-    text += f"\n=== QUESTION ===\n{parts['QUESTION'].strip()}\n\n=== OPTIONS ===\n{parts['OPTIONS'].strip()}"
+    question = parts["QUESTION"].strip()
+    if v2 and row.get("category") == CROSS_SIGNAL:
+        question += "\n\n" + withheld(row)
+    text += f"\n=== QUESTION ===\n{question}\n\n=== OPTIONS ===\n{parts['OPTIONS'].strip()}"
+    if v2 and (names := glossary(parts)):
+        text += "\n\n" + names
     return text + instruction

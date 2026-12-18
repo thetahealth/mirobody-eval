@@ -55,3 +55,32 @@ def test_ingested_case_asks_without_the_data_as_the_account_holding_it():
     assert "Steps=8859" not in sent and "is RHR rising?" in sent and sent.endswith(wq.ANSWER_INSTRUCTION)
     target = case["user"]["target_overrides"]["mirobody"]
     assert target["as_of"] == "2024-05-16" and target["user_email"].startswith(f"wqa-{wq.BATCH}-")
+
+
+def test_v2_says_a_cross_signal_metric_is_withheld_and_changes_nothing_else():
+    from generator.wearableqa.test_mirobody_records import ROW, STRUCTURED
+
+    cross = "Across this user's most recent 28-day window, what does the avg_stress_level trajectory most likely look like?"
+    question = ROW["question"].replace(wq.stem(ROW["question"]), cross) if wq.stem(ROW["question"]) else ROW["question"]
+    row = {**_row(1, "cross_signal_prediction"), "id": ROW["id"], "question": question}
+    v1, v2 = wq.ingested_case(row, STRUCTURED), wq.ingested_case(row, STRUCTURED, v2=True)
+    assert "avg_stress_level is deliberately withheld" in v2["user"]["strict_inputs"][0]
+    assert "withheld" not in v1["user"]["strict_inputs"][0]
+    assert v1["user"]["target_overrides"] == v2["user"]["target_overrides"] and v1["eval"] == v2["eval"]
+    other = {**row, "category": "trend"}
+    assert "withheld" not in wq.ingested_case(other, STRUCTURED, v2=True)["user"]["strict_inputs"][0]
+
+
+def test_v2_glossary_names_each_field_the_prompt_uses():
+    from generator.wearableqa.mirobody_records import glossary, sections
+
+    parts = sections(
+        "=== COHORT REFERENCE (population percentiles) ===\n  rhr: p10=49.2\n  sleep_efficiency: p10=0.87\n\n"
+        "=== QUESTION ===\nHow do exercise_hours and steps move?\n\n=== OPTIONS ===\nA. up\nB. down"
+    )
+    text = glossary(parts)
+    assert 'rhr = "Resting heart rate" (beats per minute)' in text
+    assert 'exercise_hours = "Exercise duration" (hours)' in text
+    assert 'sleep_efficiency = "Sleep efficiency" (a fraction of 1)' in text and 'steps = "Steps"' in text
+    assert "hrv" not in text
+    assert glossary(sections("=== QUESTION ===\nWhat is my risk?\n\n=== OPTIONS ===\nA. low")) == ""
