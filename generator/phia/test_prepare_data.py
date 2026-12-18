@@ -86,9 +86,9 @@ def test_verified_rows_cover_the_published_counts():
 
 
 def test_ingested_case_asks_the_question_alone_as_the_users_account_on_its_day(src):
-    today = pd_.todays(src)
-    assert today == {7: "2023-10-04"}  # the last date of either table
-    banks = pd_.banks(pd_.build_cases(src), today)
+    ctx = pd_.contexts(src)
+    assert ctx[7]["today"] == "2023-10-04"  # the last date of either table
+    banks = pd_.banks(pd_.build_cases(src), ctx)
     plain, moved = banks[pd_.FULL][0], banks[pd_.INGESTED_FULL][0]
     assert moved["id"] == plain["id"] and moved["eval"] == plain["eval"]
     sent = moved["user"]["strict_inputs"][0]
@@ -97,3 +97,38 @@ def test_ingested_case_asks_the_question_alone_as_the_users_account_on_its_day(s
         "mirobody": {"user_email": f"phia-{pd_.BATCH}-u7@mirobody-eval.test", "as_of": "2023-10-04"}
     }
     assert [c["id"] for c in banks[pd_.INGESTED_SAMPLE]] == [c["id"] for c in banks[pd_.SAMPLE]]
+
+
+def test_answer_unit_is_the_aggregated_columns():
+    assert pd_.answer_unit("summary.during('last 7 days')['sleep_minutes'].max()") == "min"
+    assert pd_.answer_unit("exercise.query('activityName == \"Run\"')['distance'][:3].sum()") == "mi"
+    assert pd_.answer_unit("exercise['duration'][-1]") == "min"
+    assert pd_.answer_unit("exercise['elevationGain'].mean()") == "m"
+    assert pd_.answer_unit("summary['steps'].sum()") is None
+    assert pd_.answer_unit("summary['datetime'].drop_duplicates().count()") is None
+    assert pd_.answer_unit("exercise.query('activityName == \"Run\"')['duration'].count()") is None
+
+
+def test_v2_grades_equivalents_and_states_units_and_zero(src, monkeypatch):
+    (src / "data/auto_eval/p_final_v2.csv").write_text(
+        "question,label,code\n"
+        "How long did I sleep at most?,571.75,summary['sleep_minutes'].max()\n"
+        "What was my longest workout?,Run,x\n"
+    )
+    banks = pd_.banks(pd_.build_cases(src), pd_.contexts(src))
+    # v1 grades as it always did: no unit, no equivalents
+    assert banks[pd_.FULL][0]["eval"] == {"evaluator": "exact_answer", "answer_type": "number", "expected": "571.75"}
+    assert banks[pd_.INGESTED_FULL][0]["eval"] == banks[pd_.FULL][0]["eval"]
+    v2 = banks[pd_.FULL_V2][0]["eval"]
+    assert v2 == {**banks[pd_.FULL][0]["eval"], "unit": "min", "equivalent": True}
+    assert banks[pd_.FULL_V2][1]["eval"]["equivalent"] is True and "unit" not in banks[pd_.FULL_V2][1]["eval"]
+    # the baseline prompt is unchanged in v2
+    assert banks[pd_.FULL_V2][0]["user"] == banks[pd_.FULL][0]["user"]
+    moved = banks[pd_.INGESTED_FULL_V2][0]
+    sent = moved["user"]["strict_inputs"][0]
+    assert "in minutes" in sent and "the answer is 0" in sent
+    assert moved["user"]["target_overrides"] == banks[pd_.INGESTED_FULL][0]["user"]["target_overrides"]
+    code = banks[pd_.CODE_FULL_V2][0]
+    assert "```csv" not in code["user"]["strict_inputs"][0]
+    assert code["user"]["target_overrides"]["llm_api"]["tool_context"] == {"user": 7}
+    assert set(banks) == set(pd_.ALL)

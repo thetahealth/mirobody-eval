@@ -33,6 +33,7 @@ import asyncio
 import os
 from pathlib import Path
 
+from evaluator.utils import mirobody_stack
 from evaluator.utils.mirobody_http import Holding, MirobodyHTTP, MirobodyHTTPError, put
 
 from .prepare_data import PERSONAS, _read_csv, fetch, mirobody_account, source_dir
@@ -136,7 +137,7 @@ def user_records(src: Path, user: int) -> list[dict]:
 async def run(base_url: str) -> list[Holding]:
     fetch()
     held = []
-    async with MirobodyHTTP(base_url) as api:
+    async with mirobody_stack.exclusive(base_url), MirobodyHTTP(base_url) as api:
         for user in PERSONAS.values():
             holding = await put(api, mirobody_account(user), user_records(source_dir(), user))
             print(f"[phia] {holding.summary()}")

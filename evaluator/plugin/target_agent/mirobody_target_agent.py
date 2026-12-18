@@ -45,6 +45,7 @@ from evaluator.core.interfaces.abstract_target_agent import AbstractTargetAgent
 from evaluator.core.schema import SessionInfo, TargetAgentReaction, TestAgentAction
 from evaluator.utils.config import get_agent_llm_timeout
 from evaluator.utils.mirobody_http import MirobodyHTTP, MirobodyHTTPError
+from evaluator.utils import mirobody_stack
 
 logger = logging.getLogger(__name__)
 
@@ -194,8 +195,10 @@ class MirobodyTargetAgent(AbstractTargetAgent, name="mirobody", params_model=Mir
         error = ""
         finish = None
 
+        # 一个部署同一时刻只答一题（跨进程，见 mirobody_stack）：单进程部署里并发的题互相抢 CPU，
+        # code_exec 的限时又把灌数据进沙箱的时间算在内，并发会把计算变成超时。超时从拿到名额起算。
         timeout = aiohttp.ClientTimeout(total=self.timeout)
-        async with aiohttp.ClientSession(timeout=timeout) as client:
+        async with mirobody_stack.turn(self.base_url), aiohttp.ClientSession(timeout=timeout) as client:
             async with client.post(f"{self.base_url}/api/chat", json=payload, headers=headers) as resp:
                 if resp.status != 200:
                     body = (await resp.text())[:400]

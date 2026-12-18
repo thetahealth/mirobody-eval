@@ -222,6 +222,8 @@ Configure in `.env` (copy from `.env.example`):
 | `MIROBODY_CONFIG` | ESL-Bench `seed_mirobody` only | Absolute path to the deployment's own `config.*.yaml`. Without it the engine searches the CWD — this repo, not the deployment — and falls back to built-in defaults, which surfaces as a connection error naming a database rather than a missing setting |
 | `MIROBODY_TIMEOUT` | Optional | Per-turn seconds. Unset falls back to the framework-wide `AGENT_LLM_TIMEOUT` (default 840) — one turn is one `/api/chat` in which the deployment runs a whole agent loop, measured at 60+ model calls on the heavier questions |
 | `MIROBODY_PROVIDER` | Optional | Override the agent's LLM provider. Empty uses the deployment's own default |
+| `MIROBODY_STACK_SLOTS` | Optional | Questions one deployment answers at once, across processes on this machine (default 1). mirobody is one server process and `code_exec` counts loading data into its sandbox against its limit, so parallel questions turn calculations into timeouts (`evaluator/utils/mirobody_stack.py`) |
+| `MIROBODY_STACK_LOCK_DIR` | Optional | Lock-file directory for those slots (default `<tmp>/mirobody-eval-stacks`) |
 
 ## Model Names Decide the Endpoint
 

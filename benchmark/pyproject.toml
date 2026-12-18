@@ -8,6 +8,8 @@ dependencies = [
     "holyeval-evaluator",
     "jmespath>=1.1.0",
     "orjson>=3.11.7",
+    # PHIA's code tier (`data/phia/tools/python.py`): model-written pandas over the user's tables
+    "pandas>=2.2",
 ]
 
 [tool.uv.sources]

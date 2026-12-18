@@ -29,6 +29,7 @@ import json
 import os
 from collections import defaultdict
 
+from evaluator.utils import mirobody_stack
 from evaluator.utils.mirobody_http import Holding, MirobodyHTTP, MirobodyHTTPError, put
 
 from .mirobody_records import account, readings
@@ -64,7 +65,7 @@ async def run(base_url: str, dataset: str, concurrency: int) -> list[Holding]:
         if len(held) % 10 == 0 or len(held) == len(todo):
             print(f"[wearableqa] {len(held)}/{len(todo)} accounts done, {tally[False]} not held as written")
 
-    async with MirobodyHTTP(base_url) as api:
+    async with mirobody_stack.exclusive(base_url), MirobodyHTTP(base_url) as api:
         await asyncio.gather(*(one(api, email, recs) for email, recs in todo.items()))
     return held
 

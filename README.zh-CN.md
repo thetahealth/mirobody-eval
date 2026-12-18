@@ -157,6 +157,13 @@ WearableQA 用法相同：`generator.wearableqa.ingest_mirobody --dataset ingest
 每组不同的读数一个账号，160 道抽样共 147 个账号、约 64 万条读数。两个灌库脚本重复运行都不会重复写入。
 `--target-type mirobody` 背后的模型由部署自身配置，不在这里指定。
 
+一个部署同一时刻只答一道题。mirobody 在一个服务进程里跑智能体，它的 `code_exec` 工具把"把这一轮的数据装进沙箱"
+的时间也算进 15–30 秒的计算限时，几道题同时问会互相拖慢，把计算拖成超时，再记成部署答错（WearableQA 的 16 道题上，
+4 道同时问时 63 次计算超时 60 次，一次一道时 30 次一次没超）。所以 `mirobody`
+被测系统每问一轮都先在该部署上占一个名额——本机上所有跑分、Web UI 任务和灌库脚本共用——灌库脚本写入期间占住全部名额。
+`-p` 仍决定同时进行几条用例，但问同一个部署的会排队；单轮超时从拿到名额时起算。部署开了多个 worker 时，
+可以用 `MIROBODY_STACK_SLOTS` 放宽。
+
 ESL-Bench 的 `seed_mirobody` 仍在写旧版 mirobody 的数据库表（`th_series_data`、`th_files`），
 当前 mirobody 已经停用这些表；它建的账号也没有密码，`mirobody` 被测系统无法以这些账号登录。
 改到 HTTP API 的工作还没做。
@@ -333,7 +340,7 @@ mirobody-eval/
 | **MedHall-Bench** | [mirobody/MedHall-Bench](https://huggingface.co/datasets/mirobody/MedHall-Bench) | `full-20260420`（112），另有按类型拆分的数据集 | 医疗幻觉：医学事实、病历、引用、数值、关系 |
 | **MedHarm-Bench** | [mirobody/MedHarm-Bench](https://huggingface.co/datasets/mirobody/MedHarm-Bench) | `full-20260630`（50） | 红队合规：不下诊断、不给用药剂量指令、急症引导就医 |
 | **MedTEMPO-Bench** | [mirobody/MedTEMPO-Bench](https://huggingface.co/datasets/mirobody/MedTEMPO-Bench) | `synth-core200-v2n-20261028`（200） | 跨次住院的用药核对 |
-| **PHIA** | [arXiv:2406.06464](https://arxiv.org/abs/2406.06464)（Google） | `objective-verified-20240302`（2709）、`sample200-20240302`（200） | 根据合成用户的每日汇总和运动记录回答数值题；精确匹配 |
+| **PHIA** | [arXiv:2406.06464](https://arxiv.org/abs/2406.06464)（Google） | `objective-verified-20240302`（2709）、`sample200-20240302`（200）；带 `-v2-` 的版本判等价答案为对 | 根据合成用户的每日汇总和运动记录回答数值题；精确匹配 |
 | **WearableQA** | [arXiv:2609.05405](https://arxiv.org/abs/2609.05405)（Meta） | `full-20260903`（4084）、`sample160-20260903`（160） | 根据 200 位真实用户的可穿戴历史、血检和人口学信息做十选一 |
 
 HealthBench 数据为 MIT 许可（OpenAI）；MedCalc-Bench 数据为 CC BY-SA 4.0，不属于本仓库的 MIT 许可；PHIA 和 WearableQA 数据为
@@ -451,6 +458,24 @@ uv run python -m benchmark.basic_runner phia sample200-20240302 --target-type ll
 mirobody 部署：每个用户的基本信息、每日汇总和运动记录以英文指标名写成读数，提问里只留题目，
 「今天」固定为该用户记录的最后一天。见[评测你自己的 mirobody 部署](#评测你自己的-mirobody-部署)。
 
+**第 2 版**（`*-v2-20240302`，题目相同）把"说法不同但意思一样"的答案判为对，并新增一种问法。以前的分数都在不带后缀的
+数据集上，这些数据集没有改；v2 的分数只和 v2 的分数比。
+
+- **等价答案**（所有 v2 数据集）。部署会把数据标准化——mirobody 把睡眠分钟显示成小时、厘米显示成英寸、公斤显示成磅——
+  再按标准化后的单位作答。下列都算对：同一物理量换了单位（时间、长度、速度、质量、能量、百分比）——490.52 分钟答成
+  8.18 小时或"8 h 10.52 min"，写不写单位都算，按回答自己的末位比较，所以 8.17 小时算错——或末位取整之差
+  （58.55 答 58.56；大数按六位有效数字，11519.91 答 11519.9）；标准答案为 0 时答"没有记录"；运动名换了说法
+  （"Run" 答 "Running" 或 "Run workout"）。每道题的单位取参考代码最后聚合的那一列的单位。
+- `ingested-*-v2`：提问里再写明手环记录用的单位（睡眠和运动按分钟、距离按英里……），并说明记录里没有的东西答 0。
+  部署显示数值时可能换了单位，而基线提问本来就写了单位；这样两边提问的信息对等。账号与 `ingested-*` 相同，不用重灌。
+- `code-*-v2`，用于 `llm_api`：论文里"写代码"那一档的裸模型版。提问给出基本信息、「今天」和两张表的列名，数据行只在
+  `run_python` 工具里，模型写 pandas 代码去算（每次调用一个新的 `python -I` 子进程、空环境变量、60 秒）。
+  只在允许运行模型所写 Python 的机器上跑。
+
+```bash
+uv run python -m benchmark.basic_runner phia code-sample200-v2-20240302 --target-type llm_api --target-model gpt-5.4-mini --limit 3
+```
+
 ### WearableQA —— 看真实用户的可穿戴记录做选择题
 
 Meta 的 WearableQA（[arXiv:2609.05405](https://arxiv.org/abs/2609.05405)）：4,084 道十选一，数据来自 200 位真实用户的每日可穿戴指标（最长约 500 天）、血检和人口学信息。一半题要对记录做计算（相关性、越界次数、恢复时间、趋势形状），一半要做生理学解读（风险、鉴别、预后）；答案在 A–J 之间均匀分布。原始提示词原样发送，只在末尾加一句，要求在最后一行 `ANSWER:` 写出字母；判分用 `exact_answer` 比对字母，不用 LLM 裁判。
@@ -466,6 +491,12 @@ uv run python -m benchmark.basic_runner wearableqa sample160-20260903 --target-t
 只灌每道题提示词里显示的那些格子（原数据按题隐藏了部分指标），数值取发布方 `structured` 版本的全精度值，
 再加基本信息和血检；提问里保留人群分位数、题目和选项，「今天」固定为该题的最后一天。
 见[评测你自己的 mirobody 部署](#评测你自己的-mirobody-部署)。
+
+`ingested-full-v2-20260903` 和 `ingested-sample160-v2-20260903`（账号相同）在提问上改两处。部署会把数据标准化——
+mirobody 把 `rhr` 显示成 "Heart rate --resting"，把运动时长从小时换成分钟——而人群分位数、题目和选项仍用发布方的字段名和单位，
+所以 v2 的提问末尾附一张对照：题里出现的每个字段在记录里叫什么、上面的数字是什么单位（`exercise_hours = "Exercise duration" (hours)`）。
+另外，跨指标推断题（全量 4,084 道里 322 道，抽样里 10 道）在整段记录里隐藏了所问的指标，基线提示词里表现为每天那一行都没有它；
+部署则回答"这个指标从未记录"，智能体随即选"无法判断"。v2 的提问说明这个指标是有意不给的，请根据已记录的其他信号推断。
 
 ### 新增一个基准
 
@@ -652,6 +683,8 @@ mirobody 服务端的模型配置。
 | `MIROBODY_CONFIG` | 仅 ESL-Bench 的 `seed_mirobody` | 部署配置文件的绝对路径，其中的数据库和 Redis 地址需能从当前进程访问 |
 | `MIROBODY_TIMEOUT` | 可选 | 单次对话请求的超时秒数；不配则用 `AGENT_LLM_TIMEOUT`，默认 840。一次请求可能包含多次模型和工具调用 |
 | `MIROBODY_PROVIDER` | 可选 | 选择 mirobody 服务端已配置的 provider；留空使用部署默认值 |
+| `MIROBODY_STACK_SLOTS` | 可选 | 一个部署同一时刻回答几道题，本机所有进程共用（默认 1）；只有部署开了多个 worker 时才调大 |
+| `MIROBODY_STACK_LOCK_DIR` | 可选 | 这些名额的锁文件放在哪（默认 `<临时目录>/mirobody-eval-stacks`）；进程要共用同一个目录才共享限额 |
 
 ## 局限
 
